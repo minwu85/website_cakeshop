@@ -1,0 +1,166 @@
+-- Cake Shop schema v0.1.1  (MySQL 8)
+CREATE DATABASE IF NOT EXISTS cakeshop DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE cakeshop;
+
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS payment, comment, order_item, orders, cart_item, cart, address,
+    cake, cake_type, blog, team_member, `user`, admin;
+SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE admin (
+    admin_id    INT PRIMARY KEY AUTO_INCREMENT,
+    admin_name  VARCHAR(50)  NOT NULL UNIQUE,
+    admin_pwd   VARCHAR(255) NOT NULL COMMENT 'BCrypt hash',
+    real_name   VARCHAR(100),
+    sex         VARCHAR(10),
+    birthday    DATE,
+    telephone   VARCHAR(20),
+    email       VARCHAR(100),
+    pic         VARCHAR(255),
+    remark      VARCHAR(255),
+    role        VARCHAR(20)  NOT NULL DEFAULT 'NORMAL' COMMENT 'SUPER | NORMAL',
+    status      TINYINT      NOT NULL DEFAULT 1 COMMENT '1 active, 0 disabled',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE `user` (
+    user_id     INT PRIMARY KEY AUTO_INCREMENT,
+    user_name   VARCHAR(50)  NOT NULL UNIQUE,
+    password    VARCHAR(255) NOT NULL COMMENT 'BCrypt hash',
+    sex         VARCHAR(10),
+    birthday    DATE,
+    telephone   VARCHAR(20),
+    email       VARCHAR(100),
+    address     VARCHAR(255),
+    pic         VARCHAR(255),
+    status      TINYINT      NOT NULL DEFAULT 1,
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE address (
+    address_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id    INT          NOT NULL,
+    receiver   VARCHAR(50)  NOT NULL,
+    phone      VARCHAR(20)  NOT NULL,
+    detail     VARCHAR(255) NOT NULL,
+    is_default TINYINT      NOT NULL DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES `user`(user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE cake_type (
+    type_id     INT PRIMARY KEY AUTO_INCREMENT,
+    type_name   VARCHAR(100) NOT NULL,
+    description TEXT,
+    status      TINYINT      NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE cake (
+    cake_id       INT PRIMARY KEY AUTO_INCREMENT,
+    cake_code     VARCHAR(20)   NOT NULL UNIQUE COMMENT 'display code e.g. C001',
+    cake_name     VARCHAR(100)  NOT NULL,
+    type_id       INT,
+    price         DECIMAL(10,2) NOT NULL,
+    size          VARCHAR(50),
+    ingredients   TEXT,
+    allergens     TEXT,
+    description   TEXT,
+    make_hours    INT           NOT NULL DEFAULT 24 COMMENT 'time needed to make',
+    storage_days  INT           NOT NULL DEFAULT 3  COMMENT 'how long it keeps',
+    storage_tip   VARCHAR(255),
+    image         VARCHAR(255),
+    stock         INT           NOT NULL DEFAULT 0,
+    status        TINYINT       NOT NULL DEFAULT 1 COMMENT '1 available, 0 unavailable',
+    create_time   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (type_id) REFERENCES cake_type(type_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE cart (
+    cart_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL UNIQUE,
+    FOREIGN KEY (user_id) REFERENCES `user`(user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE cart_item (
+    item_id  INT PRIMARY KEY AUTO_INCREMENT,
+    cart_id  INT NOT NULL,
+    cake_id  INT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    UNIQUE KEY uk_cart_cake (cart_id, cake_id),
+    FOREIGN KEY (cart_id) REFERENCES cart(cart_id),
+    FOREIGN KEY (cake_id) REFERENCES cake(cake_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE orders (
+    order_id         INT PRIMARY KEY AUTO_INCREMENT,
+    order_no         VARCHAR(32)   NOT NULL UNIQUE,
+    user_id          INT           NOT NULL,
+    total_price      DECIMAL(10,2) NOT NULL,
+    order_status     VARCHAR(20)   NOT NULL DEFAULT 'PENDING'
+        COMMENT 'PENDING|ACCEPTED|PREPARING|READY|COMPLETED|REJECTED|CANCELLED',
+    delivery_method  VARCHAR(20)   NOT NULL COMMENT 'DELIVERY | PICKUP',
+    delivery_address VARCHAR(255),
+    pickup_time      DATETIME,
+    remark           TEXT,
+    create_time      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_orders_user (user_id),
+    INDEX idx_orders_status (order_status),
+    FOREIGN KEY (user_id) REFERENCES `user`(user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE order_item (
+    item_id    INT PRIMARY KEY AUTO_INCREMENT,
+    order_id   INT           NOT NULL,
+    cake_id    INT           NOT NULL,
+    cake_name  VARCHAR(100)  NOT NULL COMMENT 'snapshot',
+    unit_price DECIMAL(10,2) NOT NULL COMMENT 'snapshot',
+    quantity   INT           NOT NULL,
+    subtotal   DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id),
+    FOREIGN KEY (cake_id)  REFERENCES cake(cake_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE payment (
+    payment_id INT PRIMARY KEY AUTO_INCREMENT,
+    order_id   INT           NOT NULL UNIQUE,
+    method     VARCHAR(30)   NOT NULL,
+    amount     DECIMAL(10,2) NOT NULL,
+    pay_status VARCHAR(20)   NOT NULL DEFAULT 'UNPAID' COMMENT 'UNPAID|PAID|REFUNDED',
+    pay_time   DATETIME,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE comment (
+    comment_id  INT PRIMARY KEY AUTO_INCREMENT,
+    user_id     INT      NOT NULL,
+    cake_id     INT      NOT NULL,
+    order_id    INT,
+    rating      TINYINT  NOT NULL DEFAULT 5,
+    content     TEXT,
+    status      TINYINT  NOT NULL DEFAULT 1,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_comment_cake (cake_id),
+    FOREIGN KEY (user_id)  REFERENCES `user`(user_id),
+    FOREIGN KEY (cake_id)  REFERENCES cake(cake_id),
+    FOREIGN KEY (order_id) REFERENCES orders(order_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE blog (
+    blog_id     INT PRIMARY KEY AUTO_INCREMENT,
+    admin_id    INT,
+    title       VARCHAR(200) NOT NULL,
+    content     MEDIUMTEXT,
+    cover       VARCHAR(255),
+    category    VARCHAR(20)  NOT NULL DEFAULT 'KNOWLEDGE' COMMENT 'KNOWLEDGE | TEAM',
+    status      TINYINT      NOT NULL DEFAULT 1,
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (admin_id) REFERENCES admin(admin_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE team_member (
+    member_id INT PRIMARY KEY AUTO_INCREMENT,
+    name      VARCHAR(100) NOT NULL,
+    role      VARCHAR(100),
+    bio       TEXT,
+    photo     VARCHAR(255),
+    sort_no   INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
