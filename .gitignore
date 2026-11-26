@@ -1,0 +1,9 @@
+CLAUDE.md
+.claude/
+target/
+.idea/
+*.iml
+.vscode/
+*.log
+# local DB credentials - copy from jdbc.properties.example
+src/main/resources/jdbc.properties

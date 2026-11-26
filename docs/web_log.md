@@ -19,6 +19,38 @@ Entry template / 条目模板:
 
 ---
 
+## 0.1.1 — 2026-11-27
+
+### EN
+- **Main changes:** Maven SSM skeleton (`pom.xml`, Spring 5.3 + MyBatis 3.5 + MySQL 8 + HikariCP, WAR for Tomcat 9), `web.xml`, `spring/applicationContext.xml`, `spring/spring-mvc.xml`, first entity/mapper (`CakeType`), `sql/schema.sql` (13 tables), `sql/seed.sql` (types, 3 cakes, team sample), `DbConnectionTest`, `.gitignore`.
+- **Challenges / improvements:**
+  - DB password must not be committed.
+  - Spring MVC and root contexts would both create service beans.
+  - Admin/user seed rows need BCrypt hashes that do not exist yet.
+  - Maven and MySQL are not installed on this machine, so nothing was compiled or run.
+- **Solutions:**
+  - `jdbc.properties` is git-ignored; `jdbc.properties.example` is committed.
+  - Root context excludes `@Controller`; MVC context scans only `@Controller`.
+  - Accounts are deferred to 0.2.0 (auth module).
+  - **Next step for you:** install JDK 11+, Maven, MySQL 8; run `sql/schema.sql` then `sql/seed.sql`; copy `jdbc.properties.example` to `jdbc.properties`; run `mvn test`.
+- **Not verified:** build and `DbConnectionTest` have not been run.
+
+### 中文
+- **主要改动：** Maven SSM 骨架（`pom.xml`，Spring 5.3 + MyBatis 3.5 + MySQL 8 + HikariCP，Tomcat 9 的 WAR）、`web.xml`、`spring/applicationContext.xml`、`spring/spring-mvc.xml`、首个实体/Mapper（`CakeType`）、`sql/schema.sql`（13 张表）、`sql/seed.sql`（分类、3 款蛋糕、团队示例）、`DbConnectionTest`、`.gitignore`。
+- **难点 / 改进点：**
+  - 数据库密码不能提交到仓库。
+  - Spring MVC 容器与根容器会重复创建 service Bean。
+  - 管理员/用户的初始数据需要 BCrypt 哈希，目前还没有。
+  - 本机未安装 Maven 和 MySQL，因此没有编译也没有运行。
+- **解决方案：**
+  - `jdbc.properties` 加入 `.gitignore`，只提交 `jdbc.properties.example`。
+  - 根容器排除 `@Controller`；MVC 容器只扫描 `@Controller`。
+  - 账号数据推迟到 0.2.0（认证模块）。
+  - **你的下一步：** 安装 JDK 11+、Maven、MySQL 8；依次执行 `sql/schema.sql`、`sql/seed.sql`；把 `jdbc.properties.example` 复制为 `jdbc.properties`；运行 `mvn test`。
+- **未验证：** 构建与 `DbConnectionTest` 尚未运行。
+
+---
+
 ## 0.1.0 — 2026-11-27
 
 ### EN
@@ -53,8 +85,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.1.1 — planned / 计划
+## 0.2.0 — planned / 计划
 ### EN
-- Maven SSM skeleton, `sql/schema.sql`, DB connection test.
+- Register / login / logout, BCrypt, interceptors, admin login, seed super admin.
 ### 中文
-- Maven SSM 项目骨架、`sql/schema.sql`、数据库连接测试。
+- 注册/登录/退出、BCrypt、拦截器、管理员登录、初始超级管理员。
