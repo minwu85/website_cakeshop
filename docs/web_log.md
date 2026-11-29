@@ -19,6 +19,44 @@ Entry template / 条目模板:
 
 ---
 
+## 0.2.0 — 2026-11-29
+
+### EN
+- **Main changes:** User register / sign in / sign out; admin sign in / sign out; BCrypt password hashing (`spring-security-crypto`); `UserAuthInterceptor` (protects `/account`, `/cart`, `/order`) and `AdminAuthInterceptor` (protects `/admin/**` except `/admin/login`); first super admin created from `jdbc.properties`; basic pages (home, register, login, account, admin login, admin dashboard) using the 0.1.0 style tokens in `css/style.css`; `UserServiceTest` (Mockito, no DB needed).
+- **Challenges / improvements:**
+  - No seed admin possible without a BCrypt hash.
+  - Session fixation after login.
+  - Open redirect through the "return to page" feature.
+  - A customer session must never open admin pages.
+  - Error messages could reveal which usernames exist.
+- **Solutions:**
+  - `AdminInitializer` creates the first SUPER admin at startup only if the admin table is empty and `admin.init.password` is set (8+ chars); remove it afterwards.
+  - `request.changeSessionId()` on every login.
+  - Return target is saved server-side and only same-site paths (`/x`, not `//x`) are followed.
+  - Separate session keys (`loginUser`, `loginAdmin`) and separate interceptors.
+  - One generic "Invalid username or password" message; password hash removed from the session object; output escaped with `<c:out>`; session cookie is HttpOnly.
+- **Known gaps (planned):** no CSRF tokens yet and sign-out is a GET link (0.6.0 hardening); pages are English only (i18n in 0.6.0); no login attempt limit; no profile editing.
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including `UserServiceTest`.
+
+### 中文
+- **主要改动：** 用户注册/登录/退出；管理员登录/退出；BCrypt 密码加密（`spring-security-crypto`）；`UserAuthInterceptor`（保护 `/account`、`/cart`、`/order`）和 `AdminAuthInterceptor`（保护除 `/admin/login` 外的 `/admin/**`）；通过 `jdbc.properties` 创建第一个超级管理员；基础页面（首页、注册、登录、账户、管理员登录、后台首页），使用 0.1.0 风格变量的 `css/style.css`；`UserServiceTest`（Mockito，无需数据库）。
+- **难点 / 改进点：**
+  - 没有 BCrypt 哈希就无法在 SQL 中预置管理员。
+  - 登录后的 Session 固定攻击。
+  - “登录后返回原页面”可能造成开放重定向。
+  - 普通用户的会话绝不能打开后台页面。
+  - 错误提示可能暴露哪些用户名存在。
+- **解决方案：**
+  - `AdminInitializer` 仅在 admin 表为空且设置了 `admin.init.password`（8 位以上）时，启动时创建第一个 SUPER 管理员；创建后请删除该配置。
+  - 每次登录都调用 `request.changeSessionId()`。
+  - 返回地址保存在服务端，且只跟随站内路径（`/x`，不接受 `//x`）。
+  - 使用独立的会话键（`loginUser`、`loginAdmin`）和独立拦截器。
+  - 统一提示“用户名或密码错误”；会话对象中清除密码哈希；输出使用 `<c:out>` 转义；会话 Cookie 设为 HttpOnly。
+- **已知不足（计划处理）：** 暂无 CSRF 令牌，退出登录是 GET 链接（0.6.0 加固）；页面仅英文（0.6.0 做中英切换）；无登录次数限制；无个人资料编辑。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括 `UserServiceTest`。
+
+---
+
 ## 0.1.1 — 2026-11-27
 
 ### EN
@@ -85,8 +123,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.2.0 — planned / 计划
+## 0.3.0 — planned / 计划
 ### EN
-- Register / login / logout, BCrypt, interceptors, admin login, seed super admin.
+- Cake list and detail pages, cake types, admin cake CRUD, image upload.
 ### 中文
-- 注册/登录/退出、BCrypt、拦截器、管理员登录、初始超级管理员。
+- 蛋糕列表与详情页、蛋糕分类、后台蛋糕管理、图片上传。

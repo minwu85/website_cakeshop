@@ -14,6 +14,22 @@
   <mvc:annotation-driven/>
   <mvc:default-servlet-handler/>
 
+  <mvc:interceptors>
+    <!-- customer-only pages -->
+    <mvc:interceptor>
+      <mvc:mapping path="/account/**"/>
+      <mvc:mapping path="/cart/**"/>
+      <mvc:mapping path="/order/**"/>
+      <bean class="com.cakeshop.interceptor.UserAuthInterceptor"/>
+    </mvc:interceptor>
+    <!-- admin-only pages -->
+    <mvc:interceptor>
+      <mvc:mapping path="/admin/**"/>
+      <mvc:exclude-mapping path="/admin/login"/>
+      <bean class="com.cakeshop.interceptor.AdminAuthInterceptor"/>
+    </mvc:interceptor>
+  </mvc:interceptors>
+
   <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
     <property name="prefix" value="/WEB-INF/jsp/"/>
     <property name="suffix" value=".jsp"/>

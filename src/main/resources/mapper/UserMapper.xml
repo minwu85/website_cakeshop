@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.UserMapper">
+  <select id="selectByName" resultType="User">
+    SELECT * FROM `user` WHERE user_name = #{userName}
+  </select>
+
+  <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="userId">
+    INSERT INTO `user` (user_name, password, sex, birthday, telephone, email, address, pic)
+    VALUES (#{userName}, #{password}, #{sex}, #{birthday}, #{telephone}, #{email}, #{address}, #{pic})
+  </insert>
+
+  <select id="countAll" resultType="long">SELECT COUNT(*) FROM `user`</select>
+</mapper>

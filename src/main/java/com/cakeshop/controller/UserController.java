@@ -1,0 +1,87 @@
+package com.cakeshop.controller;
+
+import com.cakeshop.entity.User;
+import com.cakeshop.exception.BusinessException;
+import com.cakeshop.interceptor.SessionKeys;
+import com.cakeshop.service.UserService;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @GetMapping("/register")
+    public String registerForm() {
+        return "register";
+    }
+
+    @PostMapping("/register")
+    public String register(@RequestParam String userName,
+                           @RequestParam String password,
+                           @RequestParam String confirm,
+                           @RequestParam(defaultValue = "") String email,
+                           @RequestParam(defaultValue = "") String telephone,
+                           Model model, RedirectAttributes redirect) {
+        try {
+            userService.register(userName, password, confirm, email, telephone);
+        } catch (BusinessException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("userName", userName); // keep what was typed, never the password
+            model.addAttribute("email", email);
+            model.addAttribute("telephone", telephone);
+            return "register";
+        }
+        redirect.addFlashAttribute("message", "Account created. Please sign in.");
+        return "redirect:/login";
+    }
+
+    @GetMapping("/login")
+    public String loginForm() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam String userName, @RequestParam String password,
+                        HttpServletRequest request, Model model) {
+        User user;
+        try {
+            user = userService.login(userName, password);
+        } catch (BusinessException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("userName", userName);
+            return "login";
+        }
+        request.changeSessionId(); // new session id after login: stops session fixation
+        HttpSession session = request.getSession();
+        session.setAttribute(SessionKeys.LOGIN_USER, user);
+        Object next = session.getAttribute(SessionKeys.NEXT_URL);
+        session.removeAttribute(SessionKeys.NEXT_URL);
+        if (next instanceof String && SessionKeys.isSafeLocalPath((String) next)) {
+            return "redirect:" + next;
+        }
+        return "redirect:/";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.removeAttribute(SessionKeys.LOGIN_USER);
+        return "redirect:/";
+    }
+
+    @GetMapping("/account")
+    public String account() {
+        return "account";
+    }
+}

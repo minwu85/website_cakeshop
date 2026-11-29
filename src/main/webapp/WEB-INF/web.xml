@@ -27,5 +27,10 @@
     </init-param>
     <load-on-startup>1</load-on-startup>
   </servlet>
+  <session-config>
+    <session-timeout>30</session-timeout>
+    <cookie-config><http-only>true</http-only></cookie-config>
+  </session-config>
+
   <servlet-mapping><servlet-name>dispatcher</servlet-name><url-pattern>/</url-pattern></servlet-mapping>
 </web-app>

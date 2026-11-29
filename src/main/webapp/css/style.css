@@ -1,0 +1,30 @@
+/* Cake Shop style guide v0.1.0 - see docs/PLAN_v0.1.0_EN.md section 6 */
+:root {
+  --cream: #FFF8F0;
+  --strawberry: #E8788A;
+  --chocolate: #5B3A29;
+  --caramel: #D9A066;
+  --mint: #8FC9B0;
+  --danger: #C94C4C;
+}
+body {
+  background: var(--cream);
+  color: var(--chocolate);
+  font-family: "Nunito", "Noto Sans SC", system-ui, sans-serif;
+}
+h1, h2, h3, .brand { font-family: "Playfair Display", "Noto Sans SC", serif; }
+.navbar { background: #fff; box-shadow: 0 2px 8px rgba(91, 58, 41, .08); }
+.navbar .brand { color: var(--strawberry); font-size: 1.5rem; text-decoration: none; }
+.navbar a.nav-link { color: var(--chocolate); }
+.btn-berry { background: var(--strawberry); border-color: var(--strawberry); color: #fff; }
+.btn-berry:hover { background: #d86276; border-color: #d86276; color: #fff; }
+.card-soft {
+  background: #fff; border: 0; border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(91, 58, 41, .1);
+}
+.hero { padding: 4rem 0; text-align: center; }
+.hero h1 { font-size: 2.6rem; }
+.form-narrow { max-width: 440px; margin: 2rem auto; }
+.alert-berry { background: #fde8ec; color: var(--danger); border: 0; border-radius: 8px; }
+.alert-mint { background: #e6f5ee; color: #2f6b52; border: 0; border-radius: 8px; }
+footer { color: #8a6f60; font-size: .9rem; padding: 2rem 0; text-align: center; }
