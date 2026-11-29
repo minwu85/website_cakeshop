@@ -11,10 +11,14 @@ public interface OrderMapper {
 
     int insertItem(OrderItem item);
 
-    List<Orders> selectByUser(@Param("userId") Integer userId);
+    List<Orders> selectByUser(@Param("userId") Integer userId, @Param("offset") int offset, @Param("limit") int limit);
+
+    long countByUser(@Param("userId") Integer userId);
 
     /** status is an optional filter. */
-    List<Orders> selectForAdmin(@Param("status") String status);
+    List<Orders> selectForAdmin(@Param("status") String status, @Param("offset") int offset, @Param("limit") int limit);
+
+    long countForAdmin(@Param("status") String status);
 
     Orders selectById(@Param("orderId") Integer orderId);
 

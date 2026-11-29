@@ -21,6 +21,7 @@
       <td class="text-end">
         <a class="btn btn-sm btn-outline-secondary" href="${pageContext.request.contextPath}/admin/blogs/${p.blogId}/edit">Edit</a>
         <form class="d-inline" method="post" action="${pageContext.request.contextPath}/admin/blogs/${p.blogId}/${p.status == 1 ? 'hide' : 'show'}">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
           <button class="btn btn-sm btn-outline-danger" type="submit">${p.status == 1 ? 'Hide' : 'Publish'}</button>
         </form></td>
     </tr>

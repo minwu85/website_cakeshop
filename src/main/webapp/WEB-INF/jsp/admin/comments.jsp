@@ -19,6 +19,7 @@
         <c:otherwise><span class="badge badge-hidden">Hidden</span></c:otherwise></c:choose></td>
       <td class="text-end">
         <form method="post" action="${pageContext.request.contextPath}/admin/comments/${cm.commentId}/${cm.status == 1 ? 'hide' : 'show'}">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
           <button class="btn btn-sm ${cm.status == 1 ? 'btn-outline-danger' : 'btn-outline-secondary'}" type="submit">${cm.status == 1 ? 'Hide' : 'Show'}</button>
         </form></td>
     </tr>

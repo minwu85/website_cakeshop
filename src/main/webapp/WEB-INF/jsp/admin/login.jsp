@@ -5,6 +5,7 @@
   <h2 class="mb-3">Admin sign in</h2>
   <c:if test="${not empty error}"><div class="alert alert-berry"><c:out value="${error}"/></div></c:if>
   <form method="post" action="${pageContext.request.contextPath}/admin/login">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
     <div class="mb-3"><label class="form-label">Admin name</label>
       <input class="form-control" name="adminName" value="<c:out value='${adminName}'/>" required></div>
     <div class="mb-3"><label class="form-label">Password</label>

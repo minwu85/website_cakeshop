@@ -7,7 +7,9 @@ import com.cakeshop.service.CakeService;
 import com.cakeshop.service.CommentService;
 import com.cakeshop.service.CakeTypeService;
 import com.cakeshop.service.ImageStorageService;
+import com.cakeshop.util.Page;
 import java.nio.file.Path;
+import javax.servlet.http.HttpServletRequest;
 import java.util.concurrent.TimeUnit;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -42,8 +44,12 @@ public class CakeController {
 
     @GetMapping("/cakes")
     public String list(@RequestParam(required = false) Integer typeId,
-                       @RequestParam(required = false) String q, Model model) {
-        model.addAttribute("cakes", cakeService.listForCustomers(typeId, q));
+                       @RequestParam(required = false) String q,
+                       @RequestParam(defaultValue = "1") int page,
+                       HttpServletRequest request, Model model) {
+        Page<Cake> result = cakeService.pageForCustomers(typeId, q, page);
+        model.addAttribute("cakes", result.getItems());
+        result.addTo(model, request, "/cakes", "typeId", typeId == null ? null : String.valueOf(typeId), "q", q);
         model.addAttribute("types", typeService.listActive());
         model.addAttribute("typeId", typeId);
         model.addAttribute("q", q);

@@ -7,8 +7,7 @@
     FROM cake c LEFT JOIN cake_type t ON c.type_id = t.type_id
   </sql>
 
-  <select id="selectList" resultType="Cake">
-    <include refid="baseSelect"/>
+  <sql id="listFilter">
     <where>
       <if test="listedOnly">AND c.status = 1</if>
       <if test="typeId != null">AND c.type_id = #{typeId}</if>
@@ -16,7 +15,18 @@
         AND (c.cake_name LIKE CONCAT('%', #{keyword}, '%') OR c.cake_code LIKE CONCAT('%', #{keyword}, '%'))
       </if>
     </where>
+  </sql>
+
+  <select id="selectList" resultType="Cake">
+    <include refid="baseSelect"/>
+    <include refid="listFilter"/>
     ORDER BY c.cake_id DESC
+    <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
+  </select>
+
+  <select id="countList" resultType="long">
+    SELECT COUNT(*) FROM cake c
+    <include refid="listFilter"/>
   </select>
 
   <select id="selectLatest" resultType="Cake">

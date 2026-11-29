@@ -2,6 +2,7 @@ package com.cakeshop.controller;
 
 import com.cakeshop.entity.Admin;
 import com.cakeshop.entity.OrderStatus;
+import com.cakeshop.service.LoginGuard;
 import com.cakeshop.service.OrderService;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
@@ -21,11 +22,14 @@ public class AdminController {
     private final AdminService adminService;
     private final UserMapper userMapper;
     private final OrderService orderService;
+    private final LoginGuard loginGuard;
 
-    public AdminController(AdminService adminService, UserMapper userMapper, OrderService orderService) {
+    public AdminController(AdminService adminService, UserMapper userMapper, OrderService orderService,
+                           LoginGuard loginGuard) {
         this.adminService = adminService;
         this.userMapper = userMapper;
         this.orderService = orderService;
+        this.loginGuard = loginGuard;
     }
 
     @GetMapping("/admin/login")
@@ -36,20 +40,26 @@ public class AdminController {
     @PostMapping("/admin/login")
     public String login(@RequestParam String adminName, @RequestParam String password,
                         HttpServletRequest request, Model model) {
+        String key = LoginGuard.key("a", adminName, request.getRemoteAddr());
         Admin admin;
         try {
+            loginGuard.check(key);
             admin = adminService.login(adminName, password);
         } catch (BusinessException e) {
+            if (!e.isLockout()) {
+                loginGuard.recordFailure(key);
+            }
             model.addAttribute("error", e.getMessage());
             model.addAttribute("adminName", adminName);
             return "admin/login";
         }
+        loginGuard.recordSuccess(key);
         request.changeSessionId();
         request.getSession().setAttribute(SessionKeys.LOGIN_ADMIN, admin);
         return "redirect:/admin/dashboard";
     }
 
-    @GetMapping("/admin/logout")
+    @PostMapping("/admin/logout")
     public String logout(HttpSession session) {
         session.removeAttribute(SessionKeys.LOGIN_ADMIN);
         return "redirect:/admin/login";

@@ -16,6 +16,13 @@ h1, h2, h3, .brand { font-family: "Playfair Display", "Noto Sans SC", serif; }
 .navbar { background: #fff; box-shadow: 0 2px 8px rgba(91, 58, 41, .08); }
 .navbar .brand { color: var(--strawberry); font-size: 1.5rem; text-decoration: none; }
 .navbar a.nav-link { color: var(--chocolate); }
+.navbar form button.nav-link { color: var(--chocolate); text-decoration: none; padding: .5rem 0; }
+.navbar form button.nav-link:hover { color: var(--strawberry); }
+@media (max-width: 575.98px) {
+  .hero { padding: 2rem 0; }
+  .hero h1 { font-size: 1.8rem; }
+  .form-narrow { margin: 1rem auto; }
+}
 .btn-berry { background: var(--strawberry); border-color: var(--strawberry); color: #fff; }
 .btn-berry:hover { background: #d86276; border-color: #d86276; color: #fff; }
 .card-soft {

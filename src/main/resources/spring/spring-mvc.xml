@@ -14,10 +14,35 @@
   <mvc:annotation-driven/>
   <mvc:default-servlet-handler/>
 
+  <!-- i18n: texts in i18n/messages*.properties, language remembered in the "lang" cookie -->
+  <bean id="messageSource" class="org.springframework.context.support.ReloadableResourceBundleMessageSource">
+    <property name="basename" value="classpath:i18n/messages"/>
+    <property name="defaultEncoding" value="UTF-8"/>
+    <property name="fallbackToSystemLocale" value="false"/>
+  </bean>
+  <bean id="localeResolver" class="com.cakeshop.config.LanguageCookieResolver"/>
+
   <!-- file upload (Servlet 3 multipart; limits are set in web.xml) -->
   <bean id="multipartResolver" class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
 
   <mvc:interceptors>
+    <!-- language switch (?lang=en|zh) and CSRF token check on every page, but not on static files -->
+    <mvc:interceptor>
+      <mvc:mapping path="/**"/>
+      <mvc:exclude-mapping path="/css/**"/>
+      <mvc:exclude-mapping path="/js/**"/>
+      <mvc:exclude-mapping path="/images/**"/>
+      <mvc:exclude-mapping path="/uploads/**"/>
+      <bean class="com.cakeshop.interceptor.LanguageInterceptor"/>
+    </mvc:interceptor>
+    <mvc:interceptor>
+      <mvc:mapping path="/**"/>
+      <mvc:exclude-mapping path="/css/**"/>
+      <mvc:exclude-mapping path="/js/**"/>
+      <mvc:exclude-mapping path="/images/**"/>
+      <mvc:exclude-mapping path="/uploads/**"/>
+      <bean class="com.cakeshop.interceptor.CsrfInterceptor"/>
+    </mvc:interceptor>
     <!-- customer-only pages -->
     <mvc:interceptor>
       <mvc:mapping path="/account/**"/>

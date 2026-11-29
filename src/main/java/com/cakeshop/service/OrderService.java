@@ -9,6 +9,7 @@ import com.cakeshop.mapper.CakeMapper;
 import com.cakeshop.mapper.CartMapper;
 import com.cakeshop.mapper.OrderMapper;
 import com.cakeshop.mapper.PaymentMapper;
+import com.cakeshop.util.Page;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -135,8 +136,13 @@ public class OrderService {
         return order;
     }
 
-    public List<Orders> listForUser(Integer userId) {
-        return orderMapper.selectByUser(userId);
+    public static final int PAGE_SIZE = 10;
+
+    public Page<Orders> pageForUser(Integer userId, int requestedPage) {
+        long total = orderMapper.countByUser(userId);
+        int pageNo = Page.clamp(requestedPage, total, PAGE_SIZE);
+        return new Page<>(orderMapper.selectByUser(userId, Page.offset(pageNo, PAGE_SIZE), PAGE_SIZE),
+                pageNo, PAGE_SIZE, total);
     }
 
     /** Returns the order with its items, or null if it does not exist OR belongs to someone else. */
@@ -163,9 +169,12 @@ public class OrderService {
 
     // ---------- admin ----------
 
-    public List<Orders> listForAdmin(String status) {
+    public Page<Orders> pageForAdmin(String status, int requestedPage) {
         String s = status != null && OrderStatus.ALL.contains(status) ? status : null;
-        return orderMapper.selectForAdmin(s);
+        long total = orderMapper.countForAdmin(s);
+        int pageNo = Page.clamp(requestedPage, total, PAGE_SIZE);
+        return new Page<>(orderMapper.selectForAdmin(s, Page.offset(pageNo, PAGE_SIZE), PAGE_SIZE),
+                pageNo, PAGE_SIZE, total);
     }
 
     public Orders findForAdmin(Integer orderId) {

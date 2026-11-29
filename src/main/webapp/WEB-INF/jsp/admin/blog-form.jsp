@@ -6,6 +6,7 @@
 <h2 class="mb-3">${isEdit ? 'Edit post' : 'New post'}</h2>
 <form class="card card-soft p-4 mb-4" method="post"
       action="${pageContext.request.contextPath}/admin/blogs${isEdit ? '/' : ''}${isEdit ? blog.blogId : ''}">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
   <div class="row g-3">
     <div class="col-md-8"><label class="form-label">Title</label>
       <input class="form-control" name="title" value="<c:out value='${blog.title}'/>" required maxlength="200"></div>

@@ -20,6 +20,11 @@
     LEFT JOIN payment p ON p.order_id = o.order_id
     WHERE o.user_id = #{userId}
     ORDER BY o.order_id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countByUser" resultType="long">
+    SELECT COUNT(*) FROM orders WHERE user_id = #{userId}
   </select>
 
   <select id="selectForAdmin" resultType="Orders">
@@ -30,6 +35,14 @@
       <if test="status != null and status != ''">o.order_status = #{status}</if>
     </where>
     ORDER BY o.order_id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countForAdmin" resultType="long">
+    SELECT COUNT(*) FROM orders o
+    <where>
+      <if test="status != null and status != ''">o.order_status = #{status}</if>
+    </where>
   </select>
 
   <select id="selectById" resultType="Orders">

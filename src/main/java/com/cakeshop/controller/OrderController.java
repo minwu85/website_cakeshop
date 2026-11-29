@@ -7,7 +7,9 @@ import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.CartService;
 import com.cakeshop.service.OrderService;
+import com.cakeshop.util.Page;
 import java.util.List;
+import javax.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -68,8 +70,11 @@ public class OrderController {
     }
 
     @GetMapping("/order/list")
-    public String list(@SessionAttribute(SessionKeys.LOGIN_USER) User user, Model model) {
-        model.addAttribute("orders", orderService.listForUser(user.getUserId()));
+    public String list(@SessionAttribute(SessionKeys.LOGIN_USER) User user,
+                       @RequestParam(defaultValue = "1") int page, HttpServletRequest request, Model model) {
+        Page<Orders> result = orderService.pageForUser(user.getUserId(), page);
+        model.addAttribute("orders", result.getItems());
+        result.addTo(model, request, "/order/list");
         return "order/list";
     }
 

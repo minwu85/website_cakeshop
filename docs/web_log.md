@@ -19,6 +19,68 @@ Entry template / 条目模板:
 
 ---
 
+## 0.6.0 — 2026-11-30
+
+### EN
+- **Main changes:**
+  - **CSRF protection:** every POST needs a per-session secret token (`_csrf` hidden field, checked by `CsrfInterceptor`); 22 forms were updated.
+  - **Sign-out is now POST** (customer and admin), so a link on another site cannot sign anyone out.
+  - **Login attempt limit:** 5 wrong passwords for the same name from the same address lock sign-in for 15 minutes (`LoginGuard`), for customers and admins separately.
+  - **English / 中文 switch** (`?lang=en|zh`, remembered in an HttpOnly cookie for a year): navigation, home, sign-in/register, account, cake list/detail/card, reviews form, cart, confirm order, orders, payment, knowledge and team pages. Order and payment status words are translated too. Texts live in `src/main/resources/i18n/messages*.properties` (135 keys each).
+  - **Pagination:** cake list (12 per page), my orders (10), admin orders (10).
+  - **Responsive navbar** (collapses on phones) and small-screen spacing.
+  - **Tests:** `CsrfInterceptorTest`, `LoginGuardTest`, `PageTest`, `LanguageInterceptorTest`, `MessageBundleTest` (fails if a text exists in only one language); `OrderFlowDbTest` runs the real order flow against MySQL.
+  - **DB tests are opt-in:** files named `*DbTest` (`ConnectionDbTest`, `OrderFlowDbTest`) are skipped by `mvn test`, so it works without MySQL; run them with `mvn test -Pdb`.
+- **Challenges / improvements:**
+  - A hidden token field had to be added to every POST form, including multipart (upload) forms, without forgetting any.
+  - Password guessing was unlimited.
+  - A wrong-password lockout can itself be abused to lock someone out.
+  - Language links must keep the current page and filters.
+  - A translated site must not silently lose a text in one language.
+  - Page numbers can be 0, negative or huge; list pages could become very long.
+  - `mvn test` failed on machines without a database.
+- **Solutions:**
+  - A script inserted `_csrf` after every `<form ... method="post">`; a check confirmed that every POST form has the field. Multipart works because the interceptor runs after Spring has parsed the upload. The token is compared in constant time.
+  - Lock key = lower-case name + client address, so an attacker at another address cannot lock the real owner out from the owner's own address; the lock expires by itself and a success clears the counter.
+  - A small script rewrites only the `lang` query parameter; the page works without JavaScript too (plain `?lang=` link).
+  - `MessageBundleTest` compares both property files (same keys, none empty, same `{n}` arguments).
+  - Page numbers are clamped into range; page links use URL-encoded filter values.
+  - Slow DB tests are excluded by a Maven property; profile `db` turns them back on.
+- **Decisions to note:** the **admin area stays English**; server messages such as "Username is already taken" and form-validation errors are still English (planned: message keys for `BusinessException`); the lockout is kept in memory (resets on restart; with a reverse proxy all visitors share the proxy address unless `X-Forwarded-For` support is added); the sign-in lock applies to both the customer and the admin sign-in forms but not to registration.
+- **Known gaps (planned):** no email or SMS; blog has no images; reviews cannot be edited; no "forgot password"; no admin management of other admins yet (the 0.1.0 plan: Super Admin adds/edits/disables admins and users); no order-status emails; the browser loads Bootstrap from a CDN without integrity hashes.
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including all new tests.
+
+### 中文
+- **主要改动：**
+  - **CSRF 防护：** 每个 POST 都需要会话专属的随机令牌（隐藏字段 `_csrf`，由 `CsrfInterceptor` 检查）；已更新 22 个表单。
+  - **退出登录改为 POST**（顾客和管理员），别的网站上的链接无法再让人退出登录。
+  - **登录次数限制：** 同一用户名在同一地址连续输错 5 次密码，锁定登录 15 分钟（`LoginGuard`），顾客与管理员分别计算。
+  - **中文 / English 切换**（`?lang=en|zh`，用 HttpOnly Cookie 记住一年）：导航、首页、登录/注册、账户、蛋糕列表/详情/卡片、评价表单、购物车、确认订单、订单、支付、知识页和团队页；订单状态和支付状态也已翻译。文字放在 `src/main/resources/i18n/messages*.properties`（各 135 个键）。
+  - **分页：** 蛋糕列表（每页 12 个）、我的订单（10）、后台订单（10）。
+  - **响应式导航栏**（手机上可折叠）和小屏幕间距。
+  - **测试：** `CsrfInterceptorTest`、`LoginGuardTest`、`PageTest`、`LanguageInterceptorTest`、`MessageBundleTest`（只在一种语言里有的文字会让测试失败）；`OrderFlowDbTest` 用真实 MySQL 跑完整订单流程。
+  - **数据库测试需手动开启：** 名为 `*DbTest` 的测试（`ConnectionDbTest`、`OrderFlowDbTest`）默认被 `mvn test` 跳过，因此没有 MySQL 也能运行；需要时执行 `mvn test -Pdb`。
+- **难点 / 改进点：**
+  - 每个 POST 表单（包括上传用的 multipart 表单）都要加隐藏令牌，且不能遗漏。
+  - 密码猜测原本没有次数限制。
+  - 输错密码就锁定的机制本身也可能被用来锁别人。
+  - 语言链接必须保留当前页面和筛选条件。
+  - 多语言网站不能悄悄丢掉某一种语言的文字。
+  - 页码可能是 0、负数或特别大；列表页可能很长。
+  - 没有数据库的电脑上 `mvn test` 会失败。
+- **解决方案：**
+  - 用脚本在每个 `<form ... method="post">` 后插入 `_csrf`，并检查确认每个 POST 表单都有该字段。multipart 也可用，因为拦截器在 Spring 解析上传之后才运行。令牌用恒定时间比较。
+  - 锁定键 = 小写用户名 + 客户端地址，所以别的地址上的攻击者无法让本人在自己的地址上被锁；锁定会自动过期，登录成功会清零。
+  - 一小段脚本只改 `lang` 参数；没有 JavaScript 时普通的 `?lang=` 链接也能用。
+  - `MessageBundleTest` 对比两个属性文件（键相同、无空值、`{n}` 参数一致）。
+  - 页码被限制在有效范围内；分页链接中的筛选值经过 URL 编码。
+  - 用 Maven 属性排除慢速的数据库测试；`db` profile 重新启用。
+- **需要注意的决定：** **后台保持英文**；服务器提示（如“用户名已被占用”）和表单校验错误仍是英文（计划：给 `BusinessException` 加消息键）；锁定信息保存在内存中（重启后清空；若使用反向代理，所有访客共用代理地址，除非支持 `X-Forwarded-For`）；登录锁定适用于顾客和管理员登录，但不适用于注册。
+- **已知不足（计划处理）：** 无邮件或短信；博客无图片；评价不可编辑；无“忘记密码”；后台尚不能管理其他管理员（0.1.0 规划：超级管理员可添加/修改/禁用管理员和用户）；无订单状态邮件；浏览器从 CDN 加载 Bootstrap 且没有完整性校验。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括全部新增测试。
+
+---
+
 ## 0.5.0 — 2026-11-30
 
 ### EN
@@ -269,8 +331,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.6.0 — planned / 计划
+## 0.7.0 — planned / 计划
 ### EN
-- English / 中文 language switch, CSRF tokens and sign-out via POST, login attempt limit, responsive polish, pagination, more tests (including a database integration test).
+- Super Admin: manage administrators (add / edit / disable) and customers (disable / enable); translated server messages; first real build and run on a machine with Maven + MySQL, fixing whatever that finds.
 ### 中文
-- 中英文切换、CSRF 令牌与 POST 退出登录、登录次数限制、响应式优化、分页、更多测试（含数据库集成测试）。
+- 超级管理员：管理管理员（添加/修改/禁用）和顾客（禁用/启用）；服务器提示翻译；在装有 Maven + MySQL 的机器上首次真实构建和运行，并修复发现的问题。

@@ -1,7 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%-- expects request/page attribute "cake" (set by <c:set var="cake" .../> in the including page) --%>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%-- expects request attribute "cake" (set by <c:set var="cake" ... scope="request"/> in the including page) --%>
 <div class="card card-soft h-100">
   <a href="${pageContext.request.contextPath}/cakes/${cake.cakeId}">
     <c:choose>
@@ -18,8 +19,8 @@
     <div class="d-flex justify-content-between align-items-center">
       <span class="price">$<fmt:formatNumber value="${cake.price}" pattern="#,##0.00"/></span>
       <c:choose>
-        <c:when test="${cake.available}"><span class="badge badge-mint">Available</span></c:when>
-        <c:otherwise><span class="badge badge-soldout">Sold out</span></c:otherwise>
+        <c:when test="${cake.available}"><span class="badge badge-mint"><spring:message code="common.available"/></span></c:when>
+        <c:otherwise><span class="badge badge-soldout"><spring:message code="common.soldout"/></span></c:otherwise>
       </c:choose>
     </div>
   </div>

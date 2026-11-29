@@ -6,6 +6,7 @@
 <h2 class="mb-3">${isEdit ? 'Edit cake' : 'New cake'}</h2>
 <form class="card card-soft p-4 mb-4" method="post" enctype="multipart/form-data"
       action="${pageContext.request.contextPath}/admin/cakes${isEdit ? '/' : ''}${isEdit ? cake.cakeId : ''}">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
   <div class="row g-3">
     <div class="col-md-3"><label class="form-label">Code</label>
       <input class="form-control" name="cakeCode" value="<c:out value='${cake.cakeCode}'/>" required maxlength="20" placeholder="C001"></div>

@@ -35,4 +35,5 @@
   </tbody>
 </table>
 </div>
+<jsp:include page="../common/pager.jsp"/>
 <jsp:include page="../common/footer.jsp"/>

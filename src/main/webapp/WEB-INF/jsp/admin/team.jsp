@@ -4,6 +4,7 @@
 <jsp:include page="admin-nav.jsp"/>
 <h2 class="mb-3">Team members</h2>
 <form class="card card-soft p-3 mb-4" method="post" enctype="multipart/form-data" action="${pageContext.request.contextPath}/admin/team">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
   <div class="row g-2">
     <div class="col-md-3"><input class="form-control" name="name" placeholder="Name" required maxlength="100"></div>
     <div class="col-md-3"><input class="form-control" name="role" placeholder="Role (e.g. Head Baker)" maxlength="100"></div>
@@ -16,6 +17,7 @@
 <c:forEach var="m" items="${members}">
   <form class="card card-soft p-3 mb-3" method="post" enctype="multipart/form-data"
         action="${pageContext.request.contextPath}/admin/team/${m.memberId}">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
     <div class="row g-2 align-items-center">
       <div class="col-md-3"><input class="form-control" name="name" value="<c:out value='${m.name}'/>" required maxlength="100"></div>
       <div class="col-md-3"><input class="form-control" name="role" value="<c:out value='${m.role}'/>" maxlength="100"></div>

@@ -5,6 +5,8 @@ import com.cakeshop.entity.Orders;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.service.OrderService;
 import com.cakeshop.service.PaymentService;
+import com.cakeshop.util.Page;
+import javax.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,8 +30,11 @@ public class AdminOrderController {
     }
 
     @GetMapping("/admin/orders")
-    public String list(@RequestParam(required = false) String status, Model model) {
-        model.addAttribute("orders", orderService.listForAdmin(status));
+    public String list(@RequestParam(required = false) String status,
+                       @RequestParam(defaultValue = "1") int page, HttpServletRequest request, Model model) {
+        Page<Orders> result = orderService.pageForAdmin(status, page);
+        model.addAttribute("orders", result.getItems());
+        result.addTo(model, request, "/admin/orders", "status", status);
         model.addAttribute("statuses", OrderStatus.ALL);
         model.addAttribute("status", status);
         return "admin/orders";

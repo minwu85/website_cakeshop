@@ -8,7 +8,14 @@ public interface CakeMapper {
     /** typeId and keyword are optional filters; listedOnly hides unlisted cakes (customer view). */
     List<Cake> selectList(@Param("typeId") Integer typeId,
                           @Param("keyword") String keyword,
-                          @Param("listedOnly") boolean listedOnly);
+                          @Param("listedOnly") boolean listedOnly,
+                          @Param("offset") int offset,
+                          @Param("limit") Integer limit);
+
+    /** Same filters as selectList, for the page count. */
+    long countList(@Param("typeId") Integer typeId,
+                   @Param("keyword") String keyword,
+                   @Param("listedOnly") boolean listedOnly);
 
     List<Cake> selectLatest(@Param("limit") int limit);
 

@@ -21,6 +21,7 @@
      <c:if test="${order.payStatus != 'PAID' and order.payStatus != 'REFUNDED' and order.orderStatus != 'CANCELLED' and order.orderStatus != 'REJECTED'}">
        <form class="d-inline ms-2" method="post" action="${pageContext.request.contextPath}/admin/orders/${order.orderId}/paid"
              onsubmit="return confirm('Mark this order as paid in cash?')">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
          <button class="btn btn-sm btn-outline-secondary" type="submit">Mark paid (cash)</button>
        </form>
      </c:if></p>
@@ -42,6 +43,7 @@
       <c:forEach var="s" items="${nextStatuses}">
         <form method="post" action="${pageContext.request.contextPath}/admin/orders/${order.orderId}/status"
               onsubmit="return confirm('Change status to ${s}?')">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
           <input type="hidden" name="to" value="${s}">
           <button class="btn ${s == 'REJECTED' ? 'btn-outline-danger' : 'btn-berry'}" type="submit">
             <c:out value="${s == 'ACCEPTED' ? 'Accept' : s == 'REJECTED' ? 'Reject' : s}"/></button>

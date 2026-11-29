@@ -26,6 +26,7 @@
         <form class="d-inline" method="post"
               action="${pageContext.request.contextPath}/admin/cakes/${c.cakeId}/${c.status == 1 ? 'unlist' : 'relist'}"
               onsubmit="return confirm('${c.status == 1 ? 'Hide this cake from customers?' : 'List this cake again?'}')">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
           <button class="btn btn-sm btn-outline-danger" type="submit">${c.status == 1 ? 'Unlist' : 'Relist'}</button>
         </form>
       </td>

@@ -4,6 +4,7 @@ import com.cakeshop.entity.Cake;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.mapper.CakeMapper;
 import com.cakeshop.mapper.CakeTypeMapper;
+import com.cakeshop.util.Page;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -29,8 +30,14 @@ public class CakeService {
 
     // ---------- customer side ----------
 
-    public List<Cake> listForCustomers(Integer typeId, String keyword) {
-        return cakeMapper.selectList(typeId, blankToNull(keyword), true);
+    public static final int PAGE_SIZE = 12;
+
+    public Page<Cake> pageForCustomers(Integer typeId, String keyword, int requestedPage) {
+        String kw = blankToNull(keyword);
+        long total = cakeMapper.countList(typeId, kw, true);
+        int pageNo = Page.clamp(requestedPage, total, PAGE_SIZE);
+        List<Cake> items = cakeMapper.selectList(typeId, kw, true, Page.offset(pageNo, PAGE_SIZE), PAGE_SIZE);
+        return new Page<>(items, pageNo, PAGE_SIZE, total);
     }
 
     public List<Cake> latest(int limit) {
@@ -46,7 +53,7 @@ public class CakeService {
     // ---------- admin side ----------
 
     public List<Cake> listForAdmin() {
-        return cakeMapper.selectList(null, null, false);
+        return cakeMapper.selectList(null, null, false, 0, null); // no limit: the admin sees every cake
     }
 
     public Cake findForAdmin(Integer id) {

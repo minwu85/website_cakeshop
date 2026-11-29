@@ -4,6 +4,7 @@
 <jsp:include page="admin-nav.jsp"/>
 <h2 class="mb-3">Cake types</h2>
 <form class="card card-soft p-3 mb-4 row g-2 flex-row" method="post" action="${pageContext.request.contextPath}/admin/types">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
   <div class="col-md-4"><input class="form-control" name="typeName" placeholder="New type name" required maxlength="100"></div>
   <div class="col-md-6"><input class="form-control" name="description" placeholder="Description (optional)" maxlength="1000"></div>
   <div class="col-md-2"><button class="btn btn-berry w-100" type="submit">Add</button></div>
@@ -11,6 +12,7 @@
 <div class="card card-soft p-2">
   <c:forEach var="t" items="${types}">
     <form class="row g-2 align-items-center p-2" method="post" action="${pageContext.request.contextPath}/admin/types/${t.typeId}">
+  <input type="hidden" name="_csrf" value="${csrfToken}">
       <div class="col-md-3"><input class="form-control" name="typeName" value="<c:out value='${t.typeName}'/>" required maxlength="100"></div>
       <div class="col-md-5"><input class="form-control" name="description" value="<c:out value='${t.description}'/>" maxlength="1000"></div>
       <div class="col-md-1">

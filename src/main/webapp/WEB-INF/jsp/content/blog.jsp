@@ -1,7 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<jsp:include page="../common/header.jsp"><jsp:param name="title" value="Team blog"/></jsp:include>
-<h2 class="my-4">Meet the team</h2>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<jsp:include page="../common/header.jsp"><jsp:param name="titleKey" value="title.team"/></jsp:include>
+<h2 class="my-4"><spring:message code="team.title"/></h2>
 <div class="row g-4 mb-5">
   <c:forEach var="m" items="${members}">
     <div class="col-6 col-md-3">
@@ -20,9 +21,9 @@
       </div>
     </div>
   </c:forEach>
-  <c:if test="${empty members}"><p class="text-muted">Team members will appear here.</p></c:if>
+  <c:if test="${empty members}"><p class="text-muted"><spring:message code="team.none"/></p></c:if>
 </div>
-<h2 class="h4 mb-3">Stories from our kitchen</h2>
+<h2 class="h4 mb-3"><spring:message code="team.stories"/></h2>
 <c:forEach var="p" items="${posts}">
   <div class="card card-soft p-3 mb-3">
     <h3 class="h5 mb-1"><a href="${pageContext.request.contextPath}/blog/${p.blogId}"><c:out value="${p.title}"/></a></h3>
@@ -30,5 +31,5 @@
     <div><c:out value="${p.summary}"/></div>
   </div>
 </c:forEach>
-<c:if test="${empty posts}"><p class="text-muted">No stories yet.</p></c:if>
+<c:if test="${empty posts}"><p class="text-muted"><spring:message code="team.noStories"/></p></c:if>
 <jsp:include page="../common/footer.jsp"/>

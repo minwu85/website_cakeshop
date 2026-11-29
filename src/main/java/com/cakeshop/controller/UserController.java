@@ -3,6 +3,7 @@ package com.cakeshop.controller;
 import com.cakeshop.entity.User;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
+import com.cakeshop.service.LoginGuard;
 import com.cakeshop.service.UserService;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
@@ -17,9 +18,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class UserController {
 
     private final UserService userService;
+    private final LoginGuard loginGuard;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, LoginGuard loginGuard) {
         this.userService = userService;
+        this.loginGuard = loginGuard;
     }
 
     @GetMapping("/register")
@@ -55,14 +58,20 @@ public class UserController {
     @PostMapping("/login")
     public String login(@RequestParam String userName, @RequestParam String password,
                         HttpServletRequest request, Model model) {
+        String key = LoginGuard.key("u", userName, request.getRemoteAddr());
         User user;
         try {
+            loginGuard.check(key);                       // refuse while locked, before touching the password
             user = userService.login(userName, password);
         } catch (BusinessException e) {
+            if (!e.isLockout()) {
+                loginGuard.recordFailure(key);
+            }
             model.addAttribute("error", e.getMessage());
             model.addAttribute("userName", userName);
             return "login";
         }
+        loginGuard.recordSuccess(key);
         request.changeSessionId(); // new session id after login: stops session fixation
         HttpSession session = request.getSession();
         session.setAttribute(SessionKeys.LOGIN_USER, user);
@@ -74,7 +83,8 @@ public class UserController {
         return "redirect:/";
     }
 
-    @GetMapping("/logout")
+    /** POST (with CSRF token): a link on another site cannot sign people out. */
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
         session.removeAttribute(SessionKeys.LOGIN_USER);
         return "redirect:/";
