@@ -20,4 +20,10 @@ public interface CakeMapper {
     int update(Cake cake);
 
     int updateStatus(@Param("cakeId") Integer cakeId, @Param("status") int status);
+
+    /** Takes stock atomically; returns 0 if the cake is unlisted or has less than qty left. */
+    int decrementStock(@Param("cakeId") Integer cakeId, @Param("qty") int qty);
+
+    /** Gives stock back (cancelled or rejected order). */
+    int incrementStock(@Param("cakeId") Integer cakeId, @Param("qty") int qty);
 }

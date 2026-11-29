@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.CartMapper">
+
+  <insert id="createIfAbsent">
+    INSERT IGNORE INTO cart (user_id) VALUES (#{userId})
+  </insert>
+
+  <select id="selectCartId" resultType="java.lang.Integer">
+    SELECT cart_id FROM cart WHERE user_id = #{userId}
+  </select>
+
+  <select id="selectItems" resultType="CartItem">
+    SELECT ci.cake_id, ci.quantity, c.cake_code, c.cake_name, c.price, c.image,
+           c.stock, c.status, c.make_hours
+    FROM cart_item ci
+      JOIN cart ct ON ct.cart_id = ci.cart_id
+      JOIN cake c  ON c.cake_id  = ci.cake_id
+    WHERE ct.user_id = #{userId}
+    ORDER BY c.cake_id
+  </select>
+
+  <insert id="addItem">
+    INSERT INTO cart_item (cart_id, cake_id, quantity) VALUES (#{cartId}, #{cakeId}, LEAST(#{quantity}, #{maxQty}))
+    ON DUPLICATE KEY UPDATE quantity = LEAST(quantity + #{quantity}, #{maxQty})
+  </insert>
+
+  <update id="setQuantity">
+    UPDATE cart_item SET quantity = #{quantity} WHERE cart_id = #{cartId} AND cake_id = #{cakeId}
+  </update>
+
+  <delete id="removeItem">
+    DELETE FROM cart_item WHERE cart_id = #{cartId} AND cake_id = #{cakeId}
+  </delete>
+
+  <delete id="clear">
+    DELETE FROM cart_item WHERE cart_id = #{cartId}
+  </delete>
+</mapper>

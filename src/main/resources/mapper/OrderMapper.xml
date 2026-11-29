@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.OrderMapper">
+
+  <insert id="insertOrder" parameterType="Orders" useGeneratedKeys="true" keyProperty="orderId">
+    INSERT INTO orders (order_no, user_id, total_price, order_status, delivery_method,
+                        delivery_address, pickup_time, remark)
+    VALUES (#{orderNo}, #{userId}, #{totalPrice}, #{orderStatus}, #{deliveryMethod},
+            #{deliveryAddress}, #{pickupTime}, #{remark})
+  </insert>
+
+  <insert id="insertItem" parameterType="OrderItem" useGeneratedKeys="true" keyProperty="itemId">
+    INSERT INTO order_item (order_id, cake_id, cake_name, unit_price, quantity, subtotal)
+    VALUES (#{orderId}, #{cakeId}, #{cakeName}, #{unitPrice}, #{quantity}, #{subtotal})
+  </insert>
+
+  <select id="selectByUser" resultType="Orders">
+    SELECT o.*, u.user_name FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    WHERE o.user_id = #{userId}
+    ORDER BY o.order_id DESC
+  </select>
+
+  <select id="selectForAdmin" resultType="Orders">
+    SELECT o.*, u.user_name FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    <where>
+      <if test="status != null and status != ''">o.order_status = #{status}</if>
+    </where>
+    ORDER BY o.order_id DESC
+  </select>
+
+  <select id="selectById" resultType="Orders">
+    SELECT o.*, u.user_name FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    WHERE o.order_id = #{orderId}
+  </select>
+
+  <select id="selectItems" resultType="OrderItem">
+    SELECT * FROM order_item WHERE order_id = #{orderId} ORDER BY item_id
+  </select>
+
+  <update id="updateStatus">
+    UPDATE orders SET order_status = #{to}
+    WHERE order_id = #{orderId} AND order_status = #{from}
+  </update>
+
+  <select id="countByStatus" resultType="long">
+    SELECT COUNT(*) FROM orders WHERE order_status = #{status}
+  </select>
+
+  <select id="sumRevenue" resultType="java.math.BigDecimal">
+    SELECT COALESCE(SUM(total_price), 0) FROM orders WHERE order_status = 'COMPLETED'
+  </select>
+</mapper>

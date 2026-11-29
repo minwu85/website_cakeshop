@@ -19,6 +19,54 @@ Entry template / 条目模板:
 
 ---
 
+## 0.4.0 — 2026-11-30
+
+### EN
+- **Main changes:** Shopping cart (`/cart`: add, change quantity, remove, stored per user in the database); confirm-order page (`/order/confirm`: re-check codes, quantities, total; choose pickup or delivery; address; date/time; remark); transactional order submit (`/order/submit`); customer order history and detail (`/order/list`, `/order/{id}`) with cancel while PENDING; admin order list with status filter, order detail and status buttons (`/admin/orders`); dashboard now shows pending orders and revenue (completed orders); "Add to cart" on the cake page; new `CartService`, `OrderService`, `CartMapper`, `OrderMapper`, `OrderStatus`, entities `CartItem`, `Orders`, `OrderItem`; tests `CartServiceTest`, `OrderServiceTest`.
+- **Challenges / improvements:**
+  - Prices and totals must never come from the browser.
+  - Two customers may buy the last cake at the same time (overselling).
+  - An order must never be half saved (order without items, stock taken but no order).
+  - A cancelled or rejected order must give the stock back, but only once.
+  - Two admins (or admin + customer) may change the same order at the same moment.
+  - Customers must not open other customers' orders.
+  - Cakes need time to make, so the requested time cannot be "now".
+- **Solutions:**
+  - The server reads the cart and live prices from the database and recalculates the total; order lines store a snapshot of name and price.
+  - `UPDATE cake SET stock = stock - ? WHERE stock >= ? AND status = 1` is atomic; 0 rows changed means sold out. Cart lines are processed in cake-id order to avoid deadlocks.
+  - `@Transactional` on `placeOrder`, `cancelByUser`, `adminChangeStatus`: any error rolls everything back.
+  - Status changes use `UPDATE ... WHERE order_status = <expected>`; if 0 rows change, the user is told the order changed. Stock is returned only when that update succeeds.
+  - Order lookups for customers check `user_id`; other people's orders give 404.
+  - Requested time must be at least now + the longest making time in the cart, and within 90 days.
+  - Admin transitions: PENDING→ACCEPTED/REJECTED→…, ACCEPTED→PREPARING→READY→COMPLETED (no skipping).
+- **Decisions to note:** the date/time field is required for both pickup and delivery (the 0.1.0 plan only listed pickup time); stock is taken when the order is placed and returned on cancel/reject; payment is NOT part of 0.4.0 and moves to 0.5.0 (the `payment` table is still unused).
+- **Known gaps (planned):** no CSRF tokens (0.6.0); order number uses time + 4 random digits (a duplicate would show an error and the customer can retry); no email notification; no pagination on order lists; English only.
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including the new tests; the transaction and SQL have only been reviewed by reading.
+
+### 中文
+- **主要改动：** 购物车（`/cart`：添加、改数量、删除，按用户保存在数据库）；确认订单页（`/order/confirm`：再次核对编号、数量、总价；选择自取或配送；地址；日期时间；备注）；事务化提交订单（`/order/submit`）；顾客订单历史与详情（`/order/list`、`/order/{id}`），待处理时可取消；后台订单列表（可按状态筛选）、订单详情和状态按钮（`/admin/orders`）；后台首页显示待处理订单数和营收（已完成订单）；蛋糕页的“加入购物车”；新增 `CartService`、`OrderService`、`CartMapper`、`OrderMapper`、`OrderStatus`，实体 `CartItem`、`Orders`、`OrderItem`；测试 `CartServiceTest`、`OrderServiceTest`。
+- **难点 / 改进点：**
+  - 价格和总价绝不能来自浏览器。
+  - 两位顾客可能同时购买最后一个蛋糕（超卖）。
+  - 订单不能只保存一半（有订单没明细，或扣了库存却没订单）。
+  - 取消或拒绝的订单要归还库存，且只能归还一次。
+  - 两位管理员（或管理员与顾客）可能同时修改同一订单。
+  - 顾客不能打开别人的订单。
+  - 蛋糕需要制作时间，所以取货时间不能是“现在”。
+- **解决方案：**
+  - 服务端从数据库读取购物车和最新价格并重新计算总价；订单明细保存名称和价格快照。
+  - `UPDATE cake SET stock = stock - ? WHERE stock >= ? AND status = 1` 是原子操作，影响 0 行表示已售罄；购物车按蛋糕 ID 顺序处理以避免死锁。
+  - `placeOrder`、`cancelByUser`、`adminChangeStatus` 使用 `@Transactional`：任何错误都会整体回滚。
+  - 状态变更使用 `UPDATE ... WHERE order_status = <期望状态>`；影响 0 行时提示订单已被修改；只有更新成功才归还库存。
+  - 顾客查询订单时校验 `user_id`；别人的订单返回 404。
+  - 要求的时间至少为 现在 + 购物车中最长制作时间，并且在 90 天以内。
+  - 管理员状态流转：PENDING→ACCEPTED/REJECTED，ACCEPTED→PREPARING→READY→COMPLETED（不能跳步）。
+- **需要注意的决定：** 自取和配送都必须填写日期时间（0.1.0 规划只提到自取时间）；下单时扣库存，取消/拒绝时归还；支付不在 0.4.0，移到 0.5.0（`payment` 表暂未使用）。
+- **已知不足（计划处理）：** 暂无 CSRF 令牌（0.6.0）；订单号为时间 + 4 位随机数（若重复会提示错误，顾客可重试）；无邮件通知；订单列表无分页；仅英文。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括新增测试；事务与 SQL 仅通过阅读检查。
+
+---
+
 ## 0.3.0 — 2026-11-30
 
 ### EN
@@ -163,8 +211,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.4.0 — planned / 计划
+## 0.5.0 — planned / 计划
 ### EN
-- Shopping cart, confirm order, delivery/pickup, transactional order submit, admin order handling.
+- Mock payment page, customer comments and ratings (after COMPLETED purchase), cake knowledge page, team blog and members.
 ### 中文
-- 购物车、确认订单、配送/自取、事务化提交订单、后台订单处理。
+- 模拟支付页面、顾客评论与评分（完成购买后）、蛋糕知识页、团队博客与成员。

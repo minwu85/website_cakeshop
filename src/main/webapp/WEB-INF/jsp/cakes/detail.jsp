@@ -29,7 +29,17 @@
       <tr><th>Keeps for</th><td><c:out value="${cake.storageDays}"/> days</td></tr>
       <tr><th>Storage</th><td><c:out value="${cake.storageTip}" default="-"/></td></tr>
     </table>
-    <button class="btn btn-berry" disabled>Add to cart (coming in 0.4.0)</button>
+    <c:choose>
+      <c:when test="${cake.available}">
+        <form class="d-flex gap-2" method="post" action="${pageContext.request.contextPath}/cart/add">
+          <input type="hidden" name="cakeId" value="${cake.cakeId}">
+          <input class="form-control" style="max-width:90px" type="number" name="quantity" min="1" max="20" value="1">
+          <button class="btn btn-berry" type="submit">Add to cart</button>
+        </form>
+        <c:if test="${empty sessionScope.loginUser}"><div class="form-text">You will be asked to sign in first.</div></c:if>
+      </c:when>
+      <c:otherwise><button class="btn btn-secondary" disabled>Sold out</button></c:otherwise>
+    </c:choose>
   </div>
 </div>
 <div class="card card-soft p-4 mb-4">

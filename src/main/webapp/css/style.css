@@ -33,5 +33,12 @@ h1, h2, h3, .brand { font-family: "Playfair Display", "Noto Sans SC", serif; }
 .badge-mint { background: var(--mint); color: #1f4d3a; }
 .badge-soldout { background: var(--danger); color: #fff; }
 .badge-hidden { background: #999; color: #fff; }
+.badge[class*="st-"] { color: #fff; }
+.st-pending { background: var(--caramel); }
+.st-accepted { background: #6aa6d8; }
+.st-preparing { background: #9b7bd0; }
+.st-ready { background: var(--mint); color: #1f4d3a !important; }
+.st-completed { background: #4e9a76; }
+.st-rejected, .st-cancelled { background: var(--danger); }
 .price { color: var(--strawberry); font-weight: 700; font-size: 1.25rem; }
 footer { color: #8a6f60; font-size: .9rem; padding: 2rem 0; text-align: center; }

@@ -48,6 +48,15 @@
     WHERE cake_id = #{cakeId}
   </update>
 
+  <update id="decrementStock">
+    UPDATE cake SET stock = stock - #{qty}
+    WHERE cake_id = #{cakeId} AND status = 1 AND stock >= #{qty}
+  </update>
+
+  <update id="incrementStock">
+    UPDATE cake SET stock = stock + #{qty} WHERE cake_id = #{cakeId}
+  </update>
+
   <update id="updateStatus">
     UPDATE cake SET status = #{status} WHERE cake_id = #{cakeId}
   </update>

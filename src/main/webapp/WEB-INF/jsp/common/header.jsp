@@ -19,6 +19,8 @@
       <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cakes">Cakes</a></li>
       <c:choose>
         <c:when test="${not empty sessionScope.loginUser}">
+          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cart">Cart</a></li>
+          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/order/list">My orders</a></li>
           <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/account">
             <c:out value="${sessionScope.loginUser.userName}"/></a></li>
           <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/logout">Sign out</a></li>

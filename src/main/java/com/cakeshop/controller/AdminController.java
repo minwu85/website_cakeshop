@@ -1,6 +1,8 @@
 package com.cakeshop.controller;
 
 import com.cakeshop.entity.Admin;
+import com.cakeshop.entity.OrderStatus;
+import com.cakeshop.service.OrderService;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.mapper.UserMapper;
@@ -18,10 +20,12 @@ public class AdminController {
 
     private final AdminService adminService;
     private final UserMapper userMapper;
+    private final OrderService orderService;
 
-    public AdminController(AdminService adminService, UserMapper userMapper) {
+    public AdminController(AdminService adminService, UserMapper userMapper, OrderService orderService) {
         this.adminService = adminService;
         this.userMapper = userMapper;
+        this.orderService = orderService;
     }
 
     @GetMapping("/admin/login")
@@ -54,6 +58,8 @@ public class AdminController {
     @GetMapping("/admin/dashboard")
     public String dashboard(Model model) {
         model.addAttribute("userCount", userMapper.countAll());
+        model.addAttribute("pendingOrders", orderService.countByStatus(OrderStatus.PENDING));
+        model.addAttribute("revenue", orderService.revenue());
         return "admin/dashboard";
     }
 }

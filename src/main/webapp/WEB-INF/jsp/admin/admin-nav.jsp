@@ -3,6 +3,7 @@
 <div class="d-flex flex-wrap gap-3 align-items-center my-3 pb-2 border-bottom">
   <strong><c:out value="${sessionScope.loginAdmin.adminName}"/></strong>
   <a href="${pageContext.request.contextPath}/admin/dashboard">Dashboard</a>
+  <a href="${pageContext.request.contextPath}/admin/orders">Orders</a>
   <a href="${pageContext.request.contextPath}/admin/cakes">Cakes</a>
   <a href="${pageContext.request.contextPath}/admin/types">Cake types</a>
   <a class="ms-auto" href="${pageContext.request.contextPath}/admin/logout">Sign out</a>
