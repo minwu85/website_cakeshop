@@ -52,7 +52,7 @@ public class OrderController {
         try {
             Orders order = orderService.placeOrder(user.getUserId(), method, address, requestedTime, remark);
             redirect.addFlashAttribute("message", "Order " + order.getOrderNo() + " placed. Thank you!");
-            return "redirect:/order/" + order.getOrderId();
+            return "redirect:/order/" + order.getOrderId() + "/pay";
         } catch (BusinessException e) {
             if (!fillConfirmPage(user, model)) {
                 redirect.addFlashAttribute("error", e.getMessage());

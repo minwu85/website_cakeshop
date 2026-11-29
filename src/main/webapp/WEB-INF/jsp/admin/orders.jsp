@@ -17,7 +17,7 @@
 </div>
 <div class="table-responsive card card-soft p-2">
 <table class="table align-middle mb-0">
-  <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>For</th><th>Method</th><th>Total</th><th>Status</th></tr></thead>
+  <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>For</th><th>Method</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
   <tbody>
   <c:forEach var="o" items="${orders}">
     <tr>
@@ -27,10 +27,11 @@
       <td><c:out value="${o.pickupTimeText}"/></td>
       <td><c:out value="${o.deliveryMethod}"/></td>
       <td>$<fmt:formatNumber value="${o.totalPrice}" pattern="#,##0.00"/></td>
+      <td><c:out value="${empty o.payStatus ? 'UNPAID' : o.payStatus}"/></td>
       <td><span class="badge st-${fn:toLowerCase(o.orderStatus)}"><c:out value="${o.orderStatus}"/></span></td>
     </tr>
   </c:forEach>
-  <c:if test="${empty orders}"><tr><td colspan="7" class="text-muted">No orders.</td></tr></c:if>
+  <c:if test="${empty orders}"><tr><td colspan="8" class="text-muted">No orders.</td></tr></c:if>
   </tbody>
 </table>
 </div>

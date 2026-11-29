@@ -18,6 +18,14 @@
       <p class="mb-1"><strong>Time:</strong> <c:out value="${order.pickupTimeText}"/></p>
       <c:if test="${order.deliveryMethod == 'DELIVERY'}"><p class="mb-1"><strong>Address:</strong> <c:out value="${order.deliveryAddress}"/></p></c:if>
       <c:if test="${not empty order.remark}"><p class="mb-1"><strong>Remark:</strong> <c:out value="${order.remark}"/></p></c:if>
+      <p class="mb-1"><strong>Payment:</strong>
+        <c:out value="${empty order.payStatus ? 'UNPAID' : order.payStatus}"/>
+        <c:if test="${order.payMethod == 'PAY_AT_PICKUP'}">(pay in store / on delivery)</c:if>
+        <c:if test="${order.payMethod == 'MOCK_CARD'}">(demo payment)</c:if>
+      </p>
+      <c:if test="${order.payable}">
+        <a class="btn btn-berry btn-sm mt-1" href="${pageContext.request.contextPath}/order/${order.orderId}/pay">Pay now</a>
+      </c:if>
     </div>
   </div>
   <table class="table mt-3 mb-0">

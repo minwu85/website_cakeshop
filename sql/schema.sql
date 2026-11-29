@@ -139,6 +139,7 @@ CREATE TABLE comment (
     status      TINYINT  NOT NULL DEFAULT 1,
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_comment_cake (cake_id),
+    UNIQUE KEY uk_comment_user_cake (user_id, cake_id), -- one review per customer per cake (0.5.0)
     FOREIGN KEY (user_id)  REFERENCES `user`(user_id),
     FOREIGN KEY (cake_id)  REFERENCES cake(cake_id),
     FOREIGN KEY (order_id) REFERENCES orders(order_id)

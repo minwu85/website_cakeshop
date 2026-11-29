@@ -1,7 +1,10 @@
 package com.cakeshop.controller;
 
 import com.cakeshop.entity.Cake;
+import com.cakeshop.entity.User;
+import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.CakeService;
+import com.cakeshop.service.CommentService;
 import com.cakeshop.service.CakeTypeService;
 import com.cakeshop.service.ImageStorageService;
 import java.nio.file.Path;
@@ -17,6 +20,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Public pages: cake list, cake detail and uploaded pictures. */
@@ -26,11 +30,14 @@ public class CakeController {
     private final CakeService cakeService;
     private final CakeTypeService typeService;
     private final ImageStorageService images;
+    private final CommentService commentService;
 
-    public CakeController(CakeService cakeService, CakeTypeService typeService, ImageStorageService images) {
+    public CakeController(CakeService cakeService, CakeTypeService typeService, ImageStorageService images,
+                          CommentService commentService) {
         this.cakeService = cakeService;
         this.typeService = typeService;
         this.images = images;
+        this.commentService = commentService;
     }
 
     @GetMapping("/cakes")
@@ -44,12 +51,17 @@ public class CakeController {
     }
 
     @GetMapping("/cakes/{id}")
-    public String detail(@PathVariable Integer id, Model model) {
+    public String detail(@PathVariable Integer id, Model model,
+                         @SessionAttribute(name = SessionKeys.LOGIN_USER, required = false) User user) {
         Cake cake = cakeService.findListed(id);
         if (cake == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cake not found");
         }
         model.addAttribute("cake", cake);
+        model.addAttribute("comments", commentService.forCake(id));
+        model.addAttribute("avgRating", commentService.average(id));
+        model.addAttribute("commentCount", commentService.count(id));
+        model.addAttribute("canComment", user != null && commentService.canComment(user.getUserId(), id));
         return "cakes/detail";
     }
 

@@ -4,6 +4,7 @@ import com.cakeshop.entity.OrderStatus;
 import com.cakeshop.entity.Orders;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.service.OrderService;
+import com.cakeshop.service.PaymentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,9 +20,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminOrderController {
 
     private final OrderService orderService;
+    private final PaymentService paymentService;
 
-    public AdminOrderController(OrderService orderService) {
+    public AdminOrderController(OrderService orderService, PaymentService paymentService) {
         this.orderService = orderService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping("/admin/orders")
@@ -41,6 +44,17 @@ public class AdminOrderController {
         model.addAttribute("order", order);
         model.addAttribute("nextStatuses", OrderStatus.adminNext(order.getOrderStatus()));
         return "admin/order-detail";
+    }
+
+    @PostMapping("/admin/orders/{id}/paid")
+    public String markPaid(@PathVariable Integer id, RedirectAttributes redirect) {
+        try {
+            paymentService.adminMarkPaid(id);
+            redirect.addFlashAttribute("message", "Marked as paid (cash).");
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/orders/" + id;
     }
 
     @PostMapping("/admin/orders/{id}/status")

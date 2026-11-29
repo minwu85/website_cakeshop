@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.CommentMapper">
+
+  <select id="selectVisibleByCake" resultType="Comment">
+    SELECT cm.*, u.user_name
+    FROM comment cm JOIN `user` u ON u.user_id = cm.user_id
+    WHERE cm.cake_id = #{cakeId} AND cm.status = 1
+    ORDER BY cm.comment_id DESC
+  </select>
+
+  <select id="averageRating" resultType="java.lang.Double">
+    SELECT AVG(rating) FROM comment WHERE cake_id = #{cakeId} AND status = 1
+  </select>
+
+  <select id="countVisible" resultType="long">
+    SELECT COUNT(*) FROM comment WHERE cake_id = #{cakeId} AND status = 1
+  </select>
+
+  <select id="selectCompletedOrderId" resultType="java.lang.Integer">
+    SELECT MAX(o.order_id)
+    FROM orders o JOIN order_item i ON i.order_id = o.order_id
+    WHERE o.user_id = #{userId} AND i.cake_id = #{cakeId} AND o.order_status = 'COMPLETED'
+  </select>
+
+  <select id="countByUserAndCake" resultType="long">
+    SELECT COUNT(*) FROM comment WHERE user_id = #{userId} AND cake_id = #{cakeId}
+  </select>
+
+  <insert id="insert" parameterType="Comment" useGeneratedKeys="true" keyProperty="commentId">
+    INSERT INTO comment (user_id, cake_id, order_id, rating, content)
+    VALUES (#{userId}, #{cakeId}, #{orderId}, #{rating}, #{content})
+  </insert>
+
+  <select id="selectAllForAdmin" resultType="Comment">
+    SELECT cm.*, u.user_name, c.cake_name
+    FROM comment cm
+      JOIN `user` u ON u.user_id = cm.user_id
+      JOIN cake c   ON c.cake_id = cm.cake_id
+    ORDER BY cm.comment_id DESC
+  </select>
+
+  <update id="updateStatus">
+    UPDATE comment SET status = #{status} WHERE comment_id = #{commentId}
+  </update>
+</mapper>

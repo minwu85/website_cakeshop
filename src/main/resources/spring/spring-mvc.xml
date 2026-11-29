@@ -23,6 +23,7 @@
       <mvc:mapping path="/account/**"/>
       <mvc:mapping path="/cart/**"/>
       <mvc:mapping path="/order/**"/>
+      <mvc:mapping path="/comment/**"/>
       <bean class="com.cakeshop.interceptor.UserAuthInterceptor"/>
     </mvc:interceptor>
     <!-- admin-only pages -->

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.BlogMapper">
+
+  <select id="selectPublished" resultType="Blog">
+    SELECT * FROM blog WHERE status = 1 AND category = #{category} ORDER BY blog_id DESC
+  </select>
+
+  <select id="selectAllForAdmin" resultType="Blog">
+    SELECT * FROM blog ORDER BY blog_id DESC
+  </select>
+
+  <select id="selectById" resultType="Blog">
+    SELECT * FROM blog WHERE blog_id = #{blogId}
+  </select>
+
+  <insert id="insert" parameterType="Blog" useGeneratedKeys="true" keyProperty="blogId">
+    INSERT INTO blog (admin_id, title, content, category, status)
+    VALUES (#{adminId}, #{title}, #{content}, #{category}, #{status})
+  </insert>
+
+  <update id="update" parameterType="Blog">
+    UPDATE blog SET title = #{title}, content = #{content}, category = #{category}, status = #{status}
+    WHERE blog_id = #{blogId}
+  </update>
+
+  <update id="updateStatus">
+    UPDATE blog SET status = #{status} WHERE blog_id = #{blogId}
+  </update>
+</mapper>

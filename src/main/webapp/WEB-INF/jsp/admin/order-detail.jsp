@@ -16,6 +16,14 @@
   <p class="mb-1"><strong>Method:</strong> <c:out value="${order.deliveryMethod}"/> &middot; <c:out value="${order.pickupTimeText}"/></p>
   <c:if test="${order.deliveryMethod == 'DELIVERY'}"><p class="mb-1"><strong>Address:</strong> <c:out value="${order.deliveryAddress}"/></p></c:if>
   <c:if test="${not empty order.remark}"><p class="mb-1"><strong>Remark:</strong> <c:out value="${order.remark}"/></p></c:if>
+  <p class="mb-1"><strong>Payment:</strong> <c:out value="${empty order.payStatus ? 'UNPAID' : order.payStatus}"/>
+     <c:if test="${not empty order.payMethod and order.payMethod != 'NONE'}">(<c:out value="${order.payMethod}"/>)</c:if>
+     <c:if test="${order.payStatus != 'PAID' and order.payStatus != 'REFUNDED' and order.orderStatus != 'CANCELLED' and order.orderStatus != 'REJECTED'}">
+       <form class="d-inline ms-2" method="post" action="${pageContext.request.contextPath}/admin/orders/${order.orderId}/paid"
+             onsubmit="return confirm('Mark this order as paid in cash?')">
+         <button class="btn btn-sm btn-outline-secondary" type="submit">Mark paid (cash)</button>
+       </form>
+     </c:if></p>
   <table class="table mt-3">
     <thead><tr><th>Cake</th><th>Unit price</th><th>Qty</th><th class="text-end">Subtotal</th></tr></thead>
     <tbody>

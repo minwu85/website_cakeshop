@@ -15,13 +15,17 @@
   </insert>
 
   <select id="selectByUser" resultType="Orders">
-    SELECT o.*, u.user_name FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    SELECT o.*, u.user_name, p.pay_status, p.method AS pay_method
+    FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    LEFT JOIN payment p ON p.order_id = o.order_id
     WHERE o.user_id = #{userId}
     ORDER BY o.order_id DESC
   </select>
 
   <select id="selectForAdmin" resultType="Orders">
-    SELECT o.*, u.user_name FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    SELECT o.*, u.user_name, p.pay_status, p.method AS pay_method
+    FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    LEFT JOIN payment p ON p.order_id = o.order_id
     <where>
       <if test="status != null and status != ''">o.order_status = #{status}</if>
     </where>
@@ -29,7 +33,9 @@
   </select>
 
   <select id="selectById" resultType="Orders">
-    SELECT o.*, u.user_name FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    SELECT o.*, u.user_name, p.pay_status, p.method AS pay_method
+    FROM orders o JOIN `user` u ON u.user_id = o.user_id
+    LEFT JOIN payment p ON p.order_id = o.order_id
     WHERE o.order_id = #{orderId}
   </select>
 

@@ -19,6 +19,64 @@ Entry template / 条目模板:
 
 ---
 
+## 0.5.0 — 2026-11-30
+
+### EN
+- **Main changes:**
+  - **Demo payment** (`/order/{id}/pay`): after placing an order the customer chooses "Pay now (demo)" or "Pay in store / on delivery"; a payment row (UNPAID / PAID / REFUNDED) is created with every order; admin sees the payment state and can "Mark paid (cash)".
+  - **Reviews and ratings** on the cake page (1-5 stars + text), average rating, admin moderation (`/admin/comments`, hide/show).
+  - **Cake knowledge** (`/knowledge`), **team blog and members** (`/blog`, `/blog/{id}`).
+  - **Admin** blog posts (`/admin/blogs`) and team members with photos (`/admin/team`).
+  - New: `PaymentService`, `CommentService`, `BlogService`, `TeamService`, mappers and entities for payment/comment/blog/team; tests `PaymentServiceTest`, `CommentServiceTest`, `BlogServiceTest`; `sql/migrations/0.5.0.sql`; sample knowledge posts in `seed.sql`.
+- **Challenges / improvements:**
+  - Payment data is dangerous to handle; a real gateway is not available yet.
+  - A customer could pay twice (two tabs) or pay for a cancelled order.
+  - Fake reviews: only people who really received the cake should review, once.
+  - A hidden review must not let the author post again.
+  - Blog text typed by an admin could contain HTML/scripts (XSS).
+  - Cancelling a paid order must not leave the money "paid".
+  - Existing 0.4.0 orders have no payment row.
+- **Solutions:**
+  - The demo payment page asks for **no card or personal payment data at all**; it is clearly labelled "Demo only". A hosted provider checkout replaces `MOCK_CARD` later.
+  - Payment changes are conditional updates (`UNPAID -> PAID`, `PAID -> REFUNDED`); a second payment changes 0 rows and shows an error. Only live orders (PENDING..READY) can be paid.
+  - A review requires a COMPLETED order that contains the cake; one review per customer per cake (service check + new unique key `uk_comment_user_cake`).
+  - Reviews are hidden, not deleted, and hidden ones still count for the one-review rule.
+  - Blog content is stored and shown as **plain text** (`<c:out>` + `white-space: pre-wrap`), so no HTML can run.
+  - Cancel/reject calls `refundIfPaid` in the same transaction as the stock return.
+  - `insertIfAbsent` (INSERT IGNORE on the unique `order_id`) creates the missing payment row the first time an old order is paid.
+- **Upgrade note:** existing databases run `sql/migrations/0.5.0.sql` (adds the unique review key). New databases use `sql/schema.sql` + `sql/seed.sql`.
+- **Known gaps (planned):** no CSRF tokens (0.6.0); no real payment gateway; admin can mark cash paid but there is no partial payment or receipt; blog has no pictures (the `cover` column is unused); no review editing; English only (0.6.0).
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including the new tests.
+
+### 中文
+- **主要改动：**
+  - **模拟支付**（`/order/{id}/pay`）：下单后顾客选择“立即支付（演示）”或“到店/送货时付款”；每个订单都会创建支付记录（UNPAID / PAID / REFUNDED）；管理员可查看支付状态，并可“标记已付款（现金）”。
+  - 蛋糕页的**评论与评分**（1-5 星 + 文字）、平均分、后台评论管理（`/admin/comments`，隐藏/显示）。
+  - **蛋糕知识**（`/knowledge`）、**团队博客与成员**（`/blog`、`/blog/{id}`）。
+  - **后台**博客文章管理（`/admin/blogs`）和团队成员（含照片）管理（`/admin/team`）。
+  - 新增：`PaymentService`、`CommentService`、`BlogService`、`TeamService`，以及支付/评论/博客/团队的 Mapper 与实体；测试 `PaymentServiceTest`、`CommentServiceTest`、`BlogServiceTest`；`sql/migrations/0.5.0.sql`；`seed.sql` 中的示例知识文章。
+- **难点 / 改进点：**
+  - 支付数据很敏感，而且目前没有真实支付网关。
+  - 顾客可能重复支付（两个标签页）或为已取消的订单付款。
+  - 虚假评论：只有真正收到蛋糕的人才能评论，且只能一次。
+  - 被隐藏的评论不应让作者再发一条。
+  - 管理员输入的博客文字可能含有 HTML/脚本（XSS）。
+  - 取消已付款订单时，付款状态不能一直是“已付款”。
+  - 0.4.0 的旧订单没有支付记录。
+- **解决方案：**
+  - 演示支付页**完全不收集银行卡或任何支付信息**，并明确标注“仅演示”；以后用支付服务商的托管收银台替换 `MOCK_CARD`。
+  - 支付状态用条件更新（`UNPAID -> PAID`、`PAID -> REFUNDED`）；第二次支付影响 0 行并提示错误；只有进行中的订单（PENDING..READY）可支付。
+  - 评论必须有包含该蛋糕的 COMPLETED 订单；每位顾客每款蛋糕一条（服务层检查 + 新唯一键 `uk_comment_user_cake`）。
+  - 评论只隐藏不删除，被隐藏的评论仍计入“一条评论”规则。
+  - 博客内容按**纯文本**保存和显示（`<c:out>` + `white-space: pre-wrap`），不会执行任何 HTML。
+  - 取消/拒绝时，在归还库存的同一事务中调用 `refundIfPaid`。
+  - 旧订单第一次付款时，由 `insertIfAbsent`（对唯一的 `order_id` 做 INSERT IGNORE）补建支付记录。
+- **升级说明：** 已有数据库执行 `sql/migrations/0.5.0.sql`（添加评论唯一键）；新数据库使用 `sql/schema.sql` + `sql/seed.sql`。
+- **已知不足（计划处理）：** 暂无 CSRF 令牌（0.6.0）；没有真实支付网关；管理员可标记现金已付，但无分期付款和收据；博客暂无图片（`cover` 列未使用）；评论不可编辑；仅英文（0.6.0）。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括新增测试。
+
+---
+
 ## 0.4.0 — 2026-11-30
 
 ### EN
@@ -211,8 +269,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.5.0 — planned / 计划
+## 0.6.0 — planned / 计划
 ### EN
-- Mock payment page, customer comments and ratings (after COMPLETED purchase), cake knowledge page, team blog and members.
+- English / 中文 language switch, CSRF tokens and sign-out via POST, login attempt limit, responsive polish, pagination, more tests (including a database integration test).
 ### 中文
-- 模拟支付页面、顾客评论与评分（完成购买后）、蛋糕知识页、团队博客与成员。
+- 中英文切换、CSRF 令牌与 POST 退出登录、登录次数限制、响应式优化、分页、更多测试（含数据库集成测试）。

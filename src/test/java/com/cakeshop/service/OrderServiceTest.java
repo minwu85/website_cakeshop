@@ -19,6 +19,7 @@ import com.cakeshop.exception.BusinessException;
 import com.cakeshop.mapper.CakeMapper;
 import com.cakeshop.mapper.CartMapper;
 import com.cakeshop.mapper.OrderMapper;
+import com.cakeshop.mapper.PaymentMapper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -35,6 +36,7 @@ public class OrderServiceTest {
     private OrderMapper orderMapper;
     private CartMapper cartMapper;
     private CakeMapper cakeMapper;
+    private PaymentMapper paymentMapper;
     private OrderService service;
 
     @Before
@@ -42,7 +44,8 @@ public class OrderServiceTest {
         orderMapper = mock(OrderMapper.class);
         cartMapper = mock(CartMapper.class);
         cakeMapper = mock(CakeMapper.class);
-        service = new OrderService(orderMapper, cartMapper, cakeMapper) {
+        paymentMapper = mock(PaymentMapper.class);
+        service = new OrderService(orderMapper, cartMapper, cakeMapper, paymentMapper) {
             @Override
             protected LocalDateTime now() {
                 return NOW;
@@ -99,6 +102,8 @@ public class OrderServiceTest {
 
         verify(cakeMapper).decrementStock(1, 2);
         verify(cartMapper).clear(70);
+        verify(paymentMapper).insertIfAbsent(any(), org.mockito.ArgumentMatchers.argThat(
+                (BigDecimal b) -> b.compareTo(new BigDecimal("90.00")) == 0)); // UNPAID row with the server total
     }
 
     @Test
@@ -176,6 +181,7 @@ public class OrderServiceTest {
         when(orderMapper.updateStatus(10, "PENDING", "CANCELLED")).thenReturn(1);
         service.cancelByUser(7, 10);
         verify(cakeMapper).incrementStock(1, 2);
+        verify(paymentMapper).refundIfPaid(10); // a paid order is refunded (mock)
     }
 
     @Test

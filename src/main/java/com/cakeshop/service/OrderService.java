@@ -8,6 +8,7 @@ import com.cakeshop.exception.BusinessException;
 import com.cakeshop.mapper.CakeMapper;
 import com.cakeshop.mapper.CartMapper;
 import com.cakeshop.mapper.OrderMapper;
+import com.cakeshop.mapper.PaymentMapper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -29,11 +30,14 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final CartMapper cartMapper;
     private final CakeMapper cakeMapper;
+    private final PaymentMapper paymentMapper;
 
-    public OrderService(OrderMapper orderMapper, CartMapper cartMapper, CakeMapper cakeMapper) {
+    public OrderService(OrderMapper orderMapper, CartMapper cartMapper, CakeMapper cakeMapper,
+                        PaymentMapper paymentMapper) {
         this.orderMapper = orderMapper;
         this.cartMapper = cartMapper;
         this.cakeMapper = cakeMapper;
+        this.paymentMapper = paymentMapper;
     }
 
     /** Overridable so tests can fix the clock. */
@@ -110,6 +114,7 @@ public class OrderService {
         order.setPickupTime(when);
         order.setRemark(note == null || note.isEmpty() ? null : note);
         orderMapper.insertOrder(order);
+        paymentMapper.insertIfAbsent(order.getOrderId(), total); // UNPAID until the customer pays
 
         // items come sorted by cake_id, so concurrent orders lock rows in the same order (no deadlocks)
         for (CartItem i : items) {
@@ -199,7 +204,9 @@ public class OrderService {
 
     // ---------- helpers ----------
 
+    /** Called when an order ends as CANCELLED or REJECTED: stock goes back and a paid order is refunded (mock). */
     private void giveStockBack(Orders o) {
+        paymentMapper.refundIfPaid(o.getOrderId());
         List<OrderItem> items = o.getItems() != null ? o.getItems() : orderMapper.selectItems(o.getOrderId());
         for (OrderItem i : items) {
             cakeMapper.incrementStock(i.getCakeId(), i.getQuantity());

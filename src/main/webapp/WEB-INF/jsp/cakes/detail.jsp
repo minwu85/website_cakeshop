@@ -42,8 +42,38 @@
     </c:choose>
   </div>
 </div>
+<jsp:include page="../common/flash.jsp"/>
 <div class="card card-soft p-4 mb-4">
-  <h3 class="h5">Comments</h3>
-  <p class="text-muted mb-0">Customer comments and ratings arrive in 0.5.0.</p>
+  <h3 class="h5">Reviews
+    <c:if test="${commentCount > 0}">
+      <span class="text-caramel" style="color:var(--caramel)">&#9733; <fmt:formatNumber value="${avgRating}" maxFractionDigits="1"/></span>
+      <small class="text-muted">(<c:out value="${commentCount}"/>)</small>
+    </c:if></h3>
+  <c:if test="${canComment}">
+    <form class="mb-4" method="post" action="${pageContext.request.contextPath}/comment/add">
+      <input type="hidden" name="cakeId" value="${cake.cakeId}">
+      <div class="row g-2">
+        <div class="col-md-2">
+          <select class="form-select" name="rating" required>
+            <option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option>
+            <option value="2">2 stars</option><option value="1">1 star</option>
+          </select></div>
+        <div class="col-md-8"><input class="form-control" name="content" maxlength="1000" placeholder="How was it?" required></div>
+        <div class="col-md-2"><button class="btn btn-berry w-100" type="submit">Post review</button></div>
+      </div>
+    </form>
+  </c:if>
+  <c:if test="${not canComment and not empty sessionScope.loginUser}">
+    <p class="text-muted small">You can review this cake once an order containing it is completed.</p>
+  </c:if>
+  <c:forEach var="cm" items="${comments}">
+    <div class="border-top py-2">
+      <strong><c:out value="${cm.userName}"/></strong>
+      <span style="color:var(--caramel)"><c:forEach begin="1" end="${cm.rating}">&#9733;</c:forEach></span>
+      <small class="text-muted"><c:out value="${cm.createTimeText}"/></small>
+      <div><c:out value="${cm.content}"/></div>
+    </div>
+  </c:forEach>
+  <c:if test="${empty comments}"><p class="text-muted mb-0">No reviews yet.</p></c:if>
 </div>
 <jsp:include page="../common/footer.jsp"/>

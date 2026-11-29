@@ -6,6 +6,9 @@
   <a href="${pageContext.request.contextPath}/admin/orders">Orders</a>
   <a href="${pageContext.request.contextPath}/admin/cakes">Cakes</a>
   <a href="${pageContext.request.contextPath}/admin/types">Cake types</a>
+  <a href="${pageContext.request.contextPath}/admin/comments">Comments</a>
+  <a href="${pageContext.request.contextPath}/admin/blogs">Blog</a>
+  <a href="${pageContext.request.contextPath}/admin/team">Team</a>
   <a class="ms-auto" href="${pageContext.request.contextPath}/admin/logout">Sign out</a>
 </div>
 <c:if test="${not empty message}"><div class="alert alert-mint"><c:out value="${message}"/></div></c:if>

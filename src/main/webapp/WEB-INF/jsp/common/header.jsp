@@ -17,6 +17,8 @@
     <ul class="navbar-nav ms-auto flex-row gap-3">
       <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/">Home</a></li>
       <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cakes">Cakes</a></li>
+      <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/knowledge">Knowledge</a></li>
+      <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/blog">Team</a></li>
       <c:choose>
         <c:when test="${not empty sessionScope.loginUser}">
           <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cart">Cart</a></li>

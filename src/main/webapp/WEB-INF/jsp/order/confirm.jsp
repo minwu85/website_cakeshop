@@ -35,7 +35,7 @@
     <div class="form-text">Your cakes need time to make. Earliest: <c:out value="${earliest}"/>.</div></div>
   <div class="mb-3"><label class="form-label">Remark (optional)</label>
     <textarea class="form-control" name="remark" rows="2" maxlength="500"><c:out value="${remark}"/></textarea></div>
-  <p class="text-muted small">Payment is added in the next version. You will be able to pay for this order after you place it.</p>
+  <p class="text-muted small">You choose how to pay on the next page (demo payment, or pay in store / on delivery).</p>
   <div class="d-flex gap-2">
     <button class="btn btn-berry" type="submit">Place order</button>
     <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/cart">Back to cart</a>

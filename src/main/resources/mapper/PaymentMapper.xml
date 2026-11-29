@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.PaymentMapper">
+
+  <insert id="insertIfAbsent">
+    INSERT IGNORE INTO payment (order_id, method, amount, pay_status)
+    VALUES (#{orderId}, 'NONE', #{amount}, 'UNPAID')
+  </insert>
+
+  <update id="markPaid">
+    UPDATE payment SET pay_status = 'PAID', method = #{method}, pay_time = NOW()
+    WHERE order_id = #{orderId} AND pay_status = 'UNPAID'
+  </update>
+
+  <update id="setMethod">
+    UPDATE payment SET method = #{method}
+    WHERE order_id = #{orderId} AND pay_status = 'UNPAID'
+  </update>
+
+  <update id="refundIfPaid">
+    UPDATE payment SET pay_status = 'REFUNDED'
+    WHERE order_id = #{orderId} AND pay_status = 'PAID'
+  </update>
+</mapper>

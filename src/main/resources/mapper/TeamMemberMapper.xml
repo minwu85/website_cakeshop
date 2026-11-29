@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.TeamMemberMapper">
+
+  <select id="selectAll" resultType="TeamMember">
+    SELECT * FROM team_member ORDER BY sort_no, member_id
+  </select>
+
+  <select id="selectById" resultType="TeamMember">
+    SELECT * FROM team_member WHERE member_id = #{memberId}
+  </select>
+
+  <insert id="insert" parameterType="TeamMember" useGeneratedKeys="true" keyProperty="memberId">
+    INSERT INTO team_member (name, role, bio, photo, sort_no)
+    VALUES (#{name}, #{role}, #{bio}, #{photo}, #{sortNo})
+  </insert>
+
+  <update id="update" parameterType="TeamMember">
+    UPDATE team_member SET name = #{name}, role = #{role}, bio = #{bio}, sort_no = #{sortNo}
+    <if test="photo != null">, photo = #{photo}</if>
+    WHERE member_id = #{memberId}
+  </update>
+
+  <delete id="delete">
+    DELETE FROM team_member WHERE member_id = #{memberId}
+  </delete>
+</mapper>

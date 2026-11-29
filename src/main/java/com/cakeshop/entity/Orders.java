@@ -20,6 +20,22 @@ public class Orders {
     private String remark;
     private LocalDateTime createTime;
     private List<OrderItem> items;
+    private String payStatus; // UNPAID | PAID | REFUNDED, joined from payment (null = no payment row yet)
+    private String payMethod; // NONE | MOCK_CARD | PAY_AT_PICKUP | CASH
+
+    public boolean isPaid() { return "PAID".equals(payStatus); }
+
+    /** The customer may still pay while the order is alive and not yet paid. */
+    public boolean isPayable() {
+        boolean alive = "PENDING".equals(orderStatus) || "ACCEPTED".equals(orderStatus)
+                || "PREPARING".equals(orderStatus) || "READY".equals(orderStatus);
+        return alive && (payStatus == null || "UNPAID".equals(payStatus));
+    }
+
+    public String getPayStatus() { return payStatus; }
+    public void setPayStatus(String payStatus) { this.payStatus = payStatus; }
+    public String getPayMethod() { return payMethod; }
+    public void setPayMethod(String payMethod) { this.payMethod = payMethod; }
 
     public String getPickupTimeText() { return pickupTime == null ? "" : pickupTime.format(TEXT); }
     public String getCreateTimeText() { return createTime == null ? "" : createTime.format(TEXT); }
