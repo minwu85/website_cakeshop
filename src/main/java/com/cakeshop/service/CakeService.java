@@ -1,0 +1,154 @@
+package com.cakeshop.service;
+
+import com.cakeshop.entity.Cake;
+import com.cakeshop.exception.BusinessException;
+import com.cakeshop.mapper.CakeMapper;
+import com.cakeshop.mapper.CakeTypeMapper;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+public class CakeService {
+
+    private static final Pattern CODE = Pattern.compile("^[A-Za-z0-9_-]{2,20}$");
+    private static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
+
+    private final CakeMapper cakeMapper;
+    private final CakeTypeMapper typeMapper;
+    private final ImageStorageService images;
+
+    public CakeService(CakeMapper cakeMapper, CakeTypeMapper typeMapper, ImageStorageService images) {
+        this.cakeMapper = cakeMapper;
+        this.typeMapper = typeMapper;
+        this.images = images;
+    }
+
+    // ---------- customer side ----------
+
+    public List<Cake> listForCustomers(Integer typeId, String keyword) {
+        return cakeMapper.selectList(typeId, blankToNull(keyword), true);
+    }
+
+    public List<Cake> latest(int limit) {
+        return cakeMapper.selectLatest(limit);
+    }
+
+    /** Returns a listed cake, or null when it does not exist or is unlisted. */
+    public Cake findListed(Integer id) {
+        Cake c = id == null ? null : cakeMapper.selectById(id);
+        return c != null && c.getStatus() != null && c.getStatus() == 1 ? c : null;
+    }
+
+    // ---------- admin side ----------
+
+    public List<Cake> listForAdmin() {
+        return cakeMapper.selectList(null, null, false);
+    }
+
+    public Cake findForAdmin(Integer id) {
+        return id == null ? null : cakeMapper.selectById(id);
+    }
+
+    public void setListed(Integer id, boolean listed) {
+        cakeMapper.updateStatus(id, listed ? 1 : 0);
+    }
+
+    /** Creates (cakeId == null) or updates a cake. A new picture replaces the old one; none keeps it. */
+    public Cake save(Cake cake, MultipartFile picture) {
+        validate(cake);
+
+        String oldImage = null;
+        if (cake.getCakeId() != null) {
+            Cake existing = cakeMapper.selectById(cake.getCakeId());
+            if (existing == null) {
+                throw new BusinessException("That cake no longer exists.");
+            }
+            oldImage = existing.getImage();
+        }
+
+        String newImage = null;
+        if (picture != null && !picture.isEmpty()) {
+            newImage = images.store(picture);
+        }
+        cake.setImage(newImage); // null on update = keep the old picture
+
+        try {
+            if (cake.getCakeId() == null) {
+                cakeMapper.insert(cake);
+            } else {
+                cakeMapper.update(cake);
+            }
+        } catch (DuplicateKeyException e) {
+            images.deleteQuietly(newImage);
+            throw new BusinessException("Cake code " + cake.getCakeCode() + " is already used.");
+        } catch (RuntimeException e) {
+            images.deleteQuietly(newImage);
+            throw e;
+        }
+        if (newImage != null && oldImage != null) {
+            images.deleteQuietly(oldImage);
+        }
+        return cake;
+    }
+
+    // ---------- validation ----------
+
+    void validate(Cake c) {
+        c.setCakeCode(trim(c.getCakeCode()));
+        c.setCakeName(trim(c.getCakeName()));
+        c.setSize(blankToNull(trim(c.getSize())));
+        c.setIngredients(blankToNull(trim(c.getIngredients())));
+        c.setAllergens(blankToNull(trim(c.getAllergens())));
+        c.setDescription(blankToNull(trim(c.getDescription())));
+        c.setStorageTip(blankToNull(trim(c.getStorageTip())));
+
+        if (c.getCakeCode() == null || !CODE.matcher(c.getCakeCode()).matches()) {
+            throw new BusinessException("Cake code must be 2-20 letters, digits, - or _ (e.g. C001).");
+        }
+        if (c.getCakeName() == null || c.getCakeName().isEmpty() || c.getCakeName().length() > 100) {
+            throw new BusinessException("Cake name is required (max 100 characters).");
+        }
+        if (c.getTypeId() == null || typeMapper.selectById(c.getTypeId()) == null) {
+            throw new BusinessException("Please choose a valid cake type.");
+        }
+        BigDecimal p = c.getPrice();
+        if (p == null || p.signum() <= 0 || p.scale() > 2 || p.compareTo(MAX_PRICE) > 0) {
+            throw new BusinessException("Price must be greater than 0 with at most 2 decimals.");
+        }
+        range(c.getMakeHours(), 0, 720, "Making time (hours) must be 0-720.");
+        range(c.getStorageDays(), 0, 365, "Storage days must be 0-365.");
+        range(c.getStock(), 0, 100000, "Stock must be 0-100000.");
+        if (c.getStatus() == null || (c.getStatus() != 0 && c.getStatus() != 1)) {
+            throw new BusinessException("Status must be listed or unlisted.");
+        }
+        maxLen(c.getSize(), 50, "Size");
+        maxLen(c.getIngredients(), 2000, "Ingredients");
+        maxLen(c.getAllergens(), 2000, "Allergens");
+        maxLen(c.getDescription(), 2000, "Description");
+        maxLen(c.getStorageTip(), 255, "Storage tip");
+    }
+
+    private static void range(Integer v, int min, int max, String msg) {
+        if (v == null || v < min || v > max) {
+            throw new BusinessException(msg);
+        }
+    }
+
+    private static void maxLen(String v, int max, String field) {
+        if (v != null && v.length() > max) {
+            throw new BusinessException(field + " is too long (max " + max + " characters).");
+        }
+    }
+
+    private static String trim(String s) {
+        return s == null ? null : s.trim();
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.trim().isEmpty() ? null : s.trim();
+    }
+}

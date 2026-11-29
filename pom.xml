@@ -6,7 +6,7 @@
 
   <groupId>com.cakeshop</groupId>
   <artifactId>cakeshop</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <packaging>war</packaging>
   <name>cakeshop</name>
 

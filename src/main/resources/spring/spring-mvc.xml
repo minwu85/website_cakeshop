@@ -14,6 +14,9 @@
   <mvc:annotation-driven/>
   <mvc:default-servlet-handler/>
 
+  <!-- file upload (Servlet 3 multipart; limits are set in web.xml) -->
+  <bean id="multipartResolver" class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
+
   <mvc:interceptors>
     <!-- customer-only pages -->
     <mvc:interceptor>

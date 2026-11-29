@@ -19,6 +19,46 @@ Entry template / 条目模板:
 
 ---
 
+## 0.3.0 — 2026-11-30
+
+### EN
+- **Main changes:** Public cake list (filter by type, search by name/code) and cake detail page (code, type, price, size, ingredients, allergens, time to make, keep time, storage tip, availability); home page shows the 4 newest cakes; admin cake CRUD (`/admin/cakes`), admin cake type management (`/admin/types`), picture upload with `/uploads/{name}` serving; new `Cake` entity, `CakeMapper` (dynamic SQL + join), `CakeService`, `CakeTypeService`, `ImageStorageService`; tests `CakeServiceTest`, `ImageStorageServiceTest`.
+- **Challenges / improvements:**
+  - Cakes and types are referenced by old orders, so rows cannot simply be deleted.
+  - Uploaded files are a classic attack route (fake extension, script upload, `../` paths).
+  - Form binding could let a request overwrite fields such as `cakeId` or `image`.
+  - A bad save must not leave orphan pictures; replacing a picture must not leave the old one.
+  - Page-scoped JSP variables are invisible inside `<jsp:include>`.
+- **Solutions:**
+  - "Delete" = **unlist** (`status` 0, hidden from customers, direct URL gives 404); types are **disabled**. "Available" for customers = listed AND stock > 0.
+  - Pictures: stored outside the web app (`upload.dir`, default `~/cakeshop-uploads`), type detected from the first bytes (JPG/PNG/GIF/WEBP), client name and content-type ignored, random UUID file name, 2 MB limit, served only for names matching the UUID pattern with `nosniff`.
+  - `@InitBinder` whitelist of form fields on the cake form.
+  - Service removes the new picture if the DB save fails and removes the old one after a successful replace.
+  - The cake card is passed to the include as a request attribute.
+  - Server-side validation of code, name, type, price (>0, 2 decimals), hours, days, stock.
+- **Known gaps (planned):** no CSRF tokens (0.6.0), "Add to cart" is a disabled placeholder (0.4.0), comments placeholder (0.5.0), English only (0.6.0), no pagination on the cake list, no image resizing.
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including the new tests.
+
+### 中文
+- **主要改动：** 公开蛋糕列表（按类型筛选、按名称/编号搜索）和蛋糕详情页（编号、类型、价格、尺寸、配料、过敏原、制作时间、保存时间、保存方法、是否可售）；首页显示最新 4 款蛋糕；后台蛋糕增删改（`/admin/cakes`）、后台蛋糕类型管理（`/admin/types`）、图片上传及 `/uploads/{name}` 访问；新增 `Cake` 实体、`CakeMapper`（动态 SQL + 关联查询）、`CakeService`、`CakeTypeService`、`ImageStorageService`；测试 `CakeServiceTest`、`ImageStorageServiceTest`。
+- **难点 / 改进点：**
+  - 蛋糕和类型被历史订单引用，不能直接删除记录。
+  - 文件上传是常见攻击入口（伪造扩展名、上传脚本、`../` 路径）。
+  - 表单绑定可能让请求改写 `cakeId`、`image` 等字段。
+  - 保存失败不能留下孤立图片；更换图片后不能残留旧图。
+  - JSP 页面作用域变量在 `<jsp:include>` 中不可见。
+- **解决方案：**
+  - “删除” = **下架**（`status` 为 0，顾客看不到，直接访问网址返回 404）；类型则是**停用**。顾客眼中的“可售” = 已上架 且 库存 > 0。
+  - 图片：存放在网站目录之外（`upload.dir`，默认 `~/cakeshop-uploads`），根据文件头识别类型（JPG/PNG/GIF/WEBP），忽略客户端文件名和 content-type，使用随机 UUID 文件名，限制 2 MB，只提供符合 UUID 格式的文件并加 `nosniff`。
+  - 蛋糕表单使用 `@InitBinder` 字段白名单。
+  - 数据库保存失败时删除新图片；成功替换后删除旧图片。
+  - 蛋糕卡片通过 request 属性传给 include 页面。
+  - 服务端校验编号、名称、类型、价格（>0，最多 2 位小数）、制作小时、保存天数、库存。
+- **已知不足（计划处理）：** 暂无 CSRF 令牌（0.6.0）；“加入购物车”只是禁用的占位按钮（0.4.0）；评论为占位（0.5.0）；仅英文（0.6.0）；列表无分页；图片不做缩放。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括新增测试。
+
+---
+
 ## 0.2.0 — 2026-11-29
 
 ### EN
@@ -123,8 +163,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.3.0 — planned / 计划
+## 0.4.0 — planned / 计划
 ### EN
-- Cake list and detail pages, cake types, admin cake CRUD, image upload.
+- Shopping cart, confirm order, delivery/pickup, transactional order submit, admin order handling.
 ### 中文
-- 蛋糕列表与详情页、蛋糕分类、后台蛋糕管理、图片上传。
+- 购物车、确认订单、配送/自取、事务化提交订单、后台订单处理。

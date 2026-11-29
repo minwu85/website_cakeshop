@@ -3,6 +3,9 @@ jdbc.url=jdbc:mysql://localhost:3306/cakeshop?useUnicode=true&characterEncoding=
 jdbc.username=root
 jdbc.password=change_me
 
+# Folder for uploaded cake pictures (outside the web app). Default: ~/cakeshop-uploads
+# upload.dir=D:/cakeshop-uploads
+
 # First super admin, created on startup only if the admin table is empty.
 # Leave admin.init.password blank to skip. Min 8 characters. Remove it after first start.
 admin.init.name=superadmin

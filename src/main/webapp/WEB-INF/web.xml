@@ -26,6 +26,11 @@
       <param-value>classpath:spring/spring-mvc.xml</param-value>
     </init-param>
     <load-on-startup>1</load-on-startup>
+    <multipart-config>
+      <!-- container hard limit; ImageStorageService enforces the real 2 MB picture limit -->
+      <max-file-size>5242880</max-file-size>
+      <max-request-size>6291456</max-request-size>
+    </multipart-config>
   </servlet>
   <session-config>
     <session-timeout>30</session-timeout>

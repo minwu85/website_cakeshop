@@ -1,0 +1,56 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<jsp:include page="../common/header.jsp"><jsp:param name="title" value="Cake form"/></jsp:include>
+<jsp:include page="admin-nav.jsp"/>
+<c:set var="isEdit" value="${not empty cake.cakeId}"/>
+<h2 class="mb-3">${isEdit ? 'Edit cake' : 'New cake'}</h2>
+<form class="card card-soft p-4 mb-4" method="post" enctype="multipart/form-data"
+      action="${pageContext.request.contextPath}/admin/cakes${isEdit ? '/' : ''}${isEdit ? cake.cakeId : ''}">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label">Code</label>
+      <input class="form-control" name="cakeCode" value="<c:out value='${cake.cakeCode}'/>" required maxlength="20" placeholder="C001"></div>
+    <div class="col-md-6"><label class="form-label">Name</label>
+      <input class="form-control" name="cakeName" value="<c:out value='${cake.cakeName}'/>" required maxlength="100"></div>
+    <div class="col-md-3"><label class="form-label">Type</label>
+      <select class="form-select" name="typeId" required>
+        <option value="">Choose...</option>
+        <c:forEach var="t" items="${types}">
+          <option value="${t.typeId}" ${t.typeId == cake.typeId ? 'selected' : ''}><c:out value="${t.typeName}"/></option>
+        </c:forEach>
+      </select></div>
+    <div class="col-md-3"><label class="form-label">Price</label>
+      <input class="form-control" name="price" type="number" step="0.01" min="0.01" value="<c:out value='${cake.price}'/>" required></div>
+    <div class="col-md-3"><label class="form-label">Size</label>
+      <input class="form-control" name="size" value="<c:out value='${cake.size}'/>" maxlength="50" placeholder="8 inch"></div>
+    <div class="col-md-2"><label class="form-label">Make (hours)</label>
+      <input class="form-control" name="makeHours" type="number" min="0" max="720" value="<c:out value='${cake.makeHours}'/>" required></div>
+    <div class="col-md-2"><label class="form-label">Keeps (days)</label>
+      <input class="form-control" name="storageDays" type="number" min="0" max="365" value="<c:out value='${cake.storageDays}'/>" required></div>
+    <div class="col-md-2"><label class="form-label">Stock</label>
+      <input class="form-control" name="stock" type="number" min="0" value="<c:out value='${cake.stock}'/>" required></div>
+    <div class="col-12"><label class="form-label">Ingredients</label>
+      <textarea class="form-control" name="ingredients" rows="2" maxlength="2000"><c:out value="${cake.ingredients}"/></textarea></div>
+    <div class="col-12"><label class="form-label">Allergens</label>
+      <textarea class="form-control" name="allergens" rows="2" maxlength="2000"><c:out value="${cake.allergens}"/></textarea></div>
+    <div class="col-12"><label class="form-label">Description</label>
+      <textarea class="form-control" name="description" rows="3" maxlength="2000"><c:out value="${cake.description}"/></textarea></div>
+    <div class="col-md-8"><label class="form-label">Storage tip</label>
+      <input class="form-control" name="storageTip" value="<c:out value='${cake.storageTip}'/>" maxlength="255" placeholder="Refrigerate at 4C"></div>
+    <div class="col-md-4"><label class="form-label">Shop status</label>
+      <select class="form-select" name="status">
+        <option value="1" ${cake.status == 1 ? 'selected' : ''}>Listed</option>
+        <option value="0" ${cake.status == 0 ? 'selected' : ''}>Unlisted</option>
+      </select></div>
+    <div class="col-12"><label class="form-label">Picture (JPG, PNG, GIF or WEBP, max 2 MB)</label>
+      <input class="form-control" type="file" name="picture" accept="image/jpeg,image/png,image/gif,image/webp">
+      <c:if test="${isEdit and not empty cake.image}">
+        <img class="mt-2 rounded" style="max-height:120px" src="${pageContext.request.contextPath}/uploads/<c:out value='${cake.image}'/>" alt="">
+        <div class="form-text">Leave empty to keep the current picture.</div>
+      </c:if></div>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-berry" type="submit">Save</button>
+    <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/cakes">Cancel</a>
+  </div>
+</form>
+<jsp:include page="../common/footer.jsp"/>

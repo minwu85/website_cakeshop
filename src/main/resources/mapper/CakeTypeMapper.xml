@@ -4,4 +4,24 @@
   <select id="selectAll" resultType="CakeType">
     SELECT type_id, type_name, description, status FROM cake_type WHERE status = 1 ORDER BY type_id
   </select>
+
+  <select id="selectAllForAdmin" resultType="CakeType">
+    SELECT type_id, type_name, description, status FROM cake_type ORDER BY type_id
+  </select>
+
+  <select id="selectById" resultType="CakeType">
+    SELECT type_id, type_name, description, status FROM cake_type WHERE type_id = #{typeId}
+  </select>
+
+  <insert id="insert" parameterType="CakeType" useGeneratedKeys="true" keyProperty="typeId">
+    INSERT INTO cake_type (type_name, description) VALUES (#{typeName}, #{description})
+  </insert>
+
+  <update id="update" parameterType="CakeType">
+    UPDATE cake_type SET type_name = #{typeName}, description = #{description} WHERE type_id = #{typeId}
+  </update>
+
+  <update id="updateStatus">
+    UPDATE cake_type SET status = #{status} WHERE type_id = #{typeId}
+  </update>
 </mapper>

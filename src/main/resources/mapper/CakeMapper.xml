@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.CakeMapper">
+
+  <sql id="baseSelect">
+    SELECT c.*, t.type_name
+    FROM cake c LEFT JOIN cake_type t ON c.type_id = t.type_id
+  </sql>
+
+  <select id="selectList" resultType="Cake">
+    <include refid="baseSelect"/>
+    <where>
+      <if test="listedOnly">AND c.status = 1</if>
+      <if test="typeId != null">AND c.type_id = #{typeId}</if>
+      <if test="keyword != null and keyword != ''">
+        AND (c.cake_name LIKE CONCAT('%', #{keyword}, '%') OR c.cake_code LIKE CONCAT('%', #{keyword}, '%'))
+      </if>
+    </where>
+    ORDER BY c.cake_id DESC
+  </select>
+
+  <select id="selectLatest" resultType="Cake">
+    <include refid="baseSelect"/>
+    WHERE c.status = 1
+    ORDER BY c.create_time DESC, c.cake_id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="selectById" resultType="Cake">
+    <include refid="baseSelect"/>
+    WHERE c.cake_id = #{cakeId}
+  </select>
+
+  <insert id="insert" parameterType="Cake" useGeneratedKeys="true" keyProperty="cakeId">
+    INSERT INTO cake (cake_code, cake_name, type_id, price, size, ingredients, allergens, description,
+                      make_hours, storage_days, storage_tip, image, stock, status)
+    VALUES (#{cakeCode}, #{cakeName}, #{typeId}, #{price}, #{size}, #{ingredients}, #{allergens}, #{description},
+            #{makeHours}, #{storageDays}, #{storageTip}, #{image}, #{stock}, #{status})
+  </insert>
+
+  <update id="update" parameterType="Cake">
+    UPDATE cake SET
+      cake_code = #{cakeCode}, cake_name = #{cakeName}, type_id = #{typeId}, price = #{price},
+      size = #{size}, ingredients = #{ingredients}, allergens = #{allergens}, description = #{description},
+      make_hours = #{makeHours}, storage_days = #{storageDays}, storage_tip = #{storageTip},
+      stock = #{stock}, status = #{status}
+      <if test="image != null">, image = #{image}</if>
+    WHERE cake_id = #{cakeId}
+  </update>
+
+  <update id="updateStatus">
+    UPDATE cake SET status = #{status} WHERE cake_id = #{cakeId}
+  </update>
+</mapper>

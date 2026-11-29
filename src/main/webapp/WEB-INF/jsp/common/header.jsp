@@ -16,6 +16,7 @@
     <a class="brand" href="${pageContext.request.contextPath}/">Cake Shop</a>
     <ul class="navbar-nav ms-auto flex-row gap-3">
       <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/">Home</a></li>
+      <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cakes">Cakes</a></li>
       <c:choose>
         <c:when test="${not empty sessionScope.loginUser}">
           <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/account">

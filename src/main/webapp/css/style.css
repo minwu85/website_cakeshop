@@ -27,4 +27,11 @@ h1, h2, h3, .brand { font-family: "Playfair Display", "Noto Sans SC", serif; }
 .form-narrow { max-width: 440px; margin: 2rem auto; }
 .alert-berry { background: #fde8ec; color: var(--danger); border: 0; border-radius: 8px; }
 .alert-mint { background: #e6f5ee; color: #2f6b52; border: 0; border-radius: 8px; }
+.cake-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px 12px 0 0; background: #f6e3d3; }
+.cake-img-empty { display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+.cake-img-lg { border-radius: 12px; }
+.badge-mint { background: var(--mint); color: #1f4d3a; }
+.badge-soldout { background: var(--danger); color: #fff; }
+.badge-hidden { background: #999; color: #fff; }
+.price { color: var(--strawberry); font-weight: 700; font-size: 1.25rem; }
 footer { color: #8a6f60; font-size: .9rem; padding: 2rem 0; text-align: center; }
