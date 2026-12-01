@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class CommentService {
 
-    private static final String ALREADY = "You have already reviewed this cake.";
+    private static final String ALREADY = "err.review.already";
 
     private final CommentMapper mapper;
 
@@ -38,18 +38,18 @@ public class CommentService {
 
     public void add(Integer userId, Integer cakeId, int rating, String content) {
         if (rating < 1 || rating > 5) {
-            throw new BusinessException("Please give 1 to 5 stars.");
+            throw BusinessException.of("err.review.stars");
         }
         String text = content == null ? "" : content.trim();
         if (text.isEmpty() || text.length() > 1000) {
-            throw new BusinessException("Please write a comment (1-1000 characters).");
+            throw BusinessException.of("err.review.text");
         }
         Integer orderId = mapper.selectCompletedOrderId(userId, cakeId);
         if (orderId == null) {
-            throw new BusinessException("You can review a cake after your order with it is completed.");
+            throw BusinessException.of("err.review.notBought");
         }
         if (mapper.countByUserAndCake(userId, cakeId) > 0) {
-            throw new BusinessException(ALREADY);
+            throw BusinessException.of(ALREADY);
         }
         Comment c = new Comment();
         c.setUserId(userId);
@@ -60,7 +60,7 @@ public class CommentService {
         try {
             mapper.insert(c);
         } catch (DuplicateKeyException e) { // double click / two tabs
-            throw new BusinessException(ALREADY);
+            throw BusinessException.of(ALREADY);
         }
     }
 

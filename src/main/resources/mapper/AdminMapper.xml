@@ -5,10 +5,37 @@
     SELECT * FROM admin WHERE admin_name = #{adminName}
   </select>
 
+  <select id="selectById" resultType="Admin">
+    SELECT * FROM admin WHERE admin_id = #{adminId}
+  </select>
+
+  <select id="selectAll" resultType="Admin">
+    SELECT admin_id, admin_name, real_name, sex, birthday, telephone, email, pic, remark, role, status, create_time
+    FROM admin ORDER BY admin_id
+  </select>
+
   <insert id="insert" parameterType="Admin" useGeneratedKeys="true" keyProperty="adminId">
     INSERT INTO admin (admin_name, admin_pwd, real_name, sex, birthday, telephone, email, pic, remark, role)
     VALUES (#{adminName}, #{adminPwd}, #{realName}, #{sex}, #{birthday}, #{telephone}, #{email}, #{pic}, #{remark}, #{role})
   </insert>
 
   <select id="countAll" resultType="long">SELECT COUNT(*) FROM admin</select>
+
+  <update id="updateProfile" parameterType="Admin">
+    UPDATE admin SET real_name = #{realName}, telephone = #{telephone}, email = #{email},
+                     remark = #{remark}, role = #{role}
+    WHERE admin_id = #{adminId}
+  </update>
+
+  <update id="updatePassword">
+    UPDATE admin SET admin_pwd = #{hash} WHERE admin_id = #{adminId}
+  </update>
+
+  <update id="updateStatus">
+    UPDATE admin SET status = #{status} WHERE admin_id = #{adminId}
+  </update>
+
+  <select id="selectActiveSuperIdsForUpdate" resultType="java.lang.Integer">
+    SELECT admin_id FROM admin WHERE role = 'SUPER' AND status = 1 FOR UPDATE
+  </select>
 </mapper>

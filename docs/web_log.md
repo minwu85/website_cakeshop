@@ -19,6 +19,54 @@ Entry template / 条目模板:
 
 ---
 
+## 0.7.0 — 2026-12-01
+
+### EN
+- **Main changes:**
+  - **Administrator management** (`/admin/admins`, Super Admin only): add admins, edit profile and role, disable/enable, reset another admin's password. Any admin can change their own password (`/admin/password`).
+  - **Customer management** (`/admin/users`, every admin): search by name/email/phone, paged list, disable/enable.
+  - **Live account checks:** the customer and admin interceptors now re-read the account from the database on every request. Disabling an account (or changing an admin's role) takes effect immediately; the session no longer keeps a password hash and shows fresh data.
+  - **Translated server messages:** 30 customer-facing errors (sign-in, register, cart, order, payment, review, lockout) are now message keys shown in English or 中文 (`err.*` in `messages*.properties`, via `BusinessException.of(...)` and `MessageHolder`).
+  - New: `AdminAdminController`, `AdminUserController`, `SuperAdminInterceptor`, `MessageHolder`; tests `AdminServiceTest`, `AuthInterceptorsTest`, `BusinessExceptionTest`.
+- **Challenges / improvements:**
+  - A Super Admin could lock everyone out (disable or demote the last Super Admin, or themself).
+  - Two Super Admins could remove each other at the same moment.
+  - A session kept working after the account was disabled or demoted.
+  - Rights must not depend only on the session or on the page hiding a button.
+  - Services need translated messages, but only controllers know the visitor's language.
+- **Solutions:**
+  - Rules in `AdminService`: you cannot disable yourself or change your own role; at least one **other** active Super Admin must remain; the check uses `SELECT ... FOR UPDATE` on the super-admin rows inside the transaction, so simultaneous removals are serialised.
+  - Every management method re-reads the acting admin from the database and requires active + SUPER (the interceptor and the hidden menu link are only convenience).
+  - `AdminAuthInterceptor` / `UserAuthInterceptor` take the mapper, reload the account each request, drop the session login if it is disabled or gone, and store a fresh copy without the hash. Cost: one small indexed query per protected request.
+  - `BusinessException` carries a key plus arguments; `MessageHolder` (given the `MessageSource` by Spring) resolves it with the current request's locale when `getMessage()` is called, so no controller had to change. `messageSource` moved to the root context so services' exceptions and JSP pages share it. Without Spring (unit tests) the message falls back to key + arguments.
+- **Decisions to note:** admin-screen messages stay plain English (about 35 sites); password reset by a Super Admin is "type a new password and tell them in person" (no email yet); disabled customers keep their data and orders.
+- **Known gaps (planned):** customers cannot yet edit their profile, change their password or keep several addresses (next); no email; no audit log of admin actions; no "forgot password".
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including all new tests.
+
+### 中文
+- **主要改动：**
+  - **管理员管理**（`/admin/admins`，仅超级管理员）：添加管理员、修改资料和角色、停用/启用、重置其他管理员的密码；任何管理员都可修改自己的密码（`/admin/password`）。
+  - **顾客管理**（`/admin/users`，所有管理员）：按用户名/邮箱/电话搜索，分页列表，停用/启用。
+  - **实时账号检查：** 顾客和管理员拦截器每次请求都会重新从数据库读取账号。停用账号（或更改管理员角色）立即生效；会话中不再保存密码哈希，且显示最新数据。
+  - **服务器提示翻译：** 30 条面向顾客的错误（登录、注册、购物车、订单、支付、评价、锁定）现在使用消息键，按访客语言显示中文或英文（`messages*.properties` 中的 `err.*`，通过 `BusinessException.of(...)` 和 `MessageHolder`）。
+  - 新增：`AdminAdminController`、`AdminUserController`、`SuperAdminInterceptor`、`MessageHolder`；测试 `AdminServiceTest`、`AuthInterceptorsTest`、`BusinessExceptionTest`。
+- **难点 / 改进点：**
+  - 超级管理员可能把所有人锁在外面（停用或降级最后一个超级管理员，或停用自己）。
+  - 两个超级管理员可能在同一时刻互相移除。
+  - 账号被停用或降级后，已登录的会话仍然可用。
+  - 权限不能只依赖会话，或只靠页面隐藏按钮。
+  - 服务层需要翻译提示，但只有控制器知道访客的语言。
+- **解决方案：**
+  - `AdminService` 规则：不能停用自己或修改自己的角色；至少要保留**另一位**启用的超级管理员；检查在事务内对超级管理员行使用 `SELECT ... FOR UPDATE`，同时发生的移除会被串行化。
+  - 每个管理方法都从数据库重新读取操作者，并要求“启用 + SUPER”（拦截器和隐藏菜单链接只是方便）。
+  - `AdminAuthInterceptor` / `UserAuthInterceptor` 注入 Mapper，每次请求重新加载账号；若已停用或不存在则清除会话登录，并保存不含哈希的最新副本。代价：每个受保护请求多一次很小的主键查询。
+  - `BusinessException` 携带键和参数；`MessageHolder`（由 Spring 注入 `MessageSource`）在调用 `getMessage()` 时按当前请求的语言解析，因此无需修改任何控制器。`messageSource` 移到根容器，使服务层异常和 JSP 页面共用。没有 Spring（单元测试）时，消息退化为“键 + 参数”。
+- **需要注意的决定：** 后台页面的提示保持英文纯文本（约 35 处）；超级管理员重置密码的方式是“输入新密码并当面告知”（暂无邮件）；被停用的顾客保留其数据和订单。
+- **已知不足（计划处理）：** 顾客还不能编辑个人资料、修改密码或保存多个地址（下一版）；无邮件；无管理员操作审计日志；无“忘记密码”。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括全部新增测试。
+
+---
+
 ## 0.6.0 — 2026-11-30
 
 ### EN
@@ -331,8 +379,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.7.0 — planned / 计划
+## 0.8.0 — planned / 计划
 ### EN
-- Super Admin: manage administrators (add / edit / disable) and customers (disable / enable); translated server messages; first real build and run on a machine with Maven + MySQL, fixing whatever that finds.
+- Customer profile editing, change password, address book (the `address` table), use saved addresses at checkout.
 ### 中文
-- 超级管理员：管理管理员（添加/修改/禁用）和顾客（禁用/启用）；服务器提示翻译；在装有 Maven + MySQL 的机器上首次真实构建和运行，并修复发现的问题。
+- 顾客个人资料编辑、修改密码、地址簿（`address` 表）、下单时使用已保存的地址。

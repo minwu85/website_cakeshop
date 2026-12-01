@@ -5,10 +5,50 @@
     SELECT * FROM `user` WHERE user_name = #{userName}
   </select>
 
+  <select id="selectById" resultType="User">
+    SELECT * FROM `user` WHERE user_id = #{userId}
+  </select>
+
   <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="userId">
     INSERT INTO `user` (user_name, password, sex, birthday, telephone, email, address, pic)
     VALUES (#{userName}, #{password}, #{sex}, #{birthday}, #{telephone}, #{email}, #{address}, #{pic})
   </insert>
 
   <select id="countAll" resultType="long">SELECT COUNT(*) FROM `user`</select>
+
+  <sql id="searchFilter">
+    <where>
+      <if test="keyword != null and keyword != ''">
+        user_name LIKE CONCAT('%', #{keyword}, '%') OR email LIKE CONCAT('%', #{keyword}, '%')
+        OR telephone LIKE CONCAT('%', #{keyword}, '%')
+      </if>
+    </where>
+  </sql>
+
+  <select id="selectPage" resultType="User">
+    SELECT user_id, user_name, sex, birthday, telephone, email, address, pic, status, create_time
+    FROM `user`
+    <include refid="searchFilter"/>
+    ORDER BY user_id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countSearch" resultType="long">
+    SELECT COUNT(*) FROM `user`
+    <include refid="searchFilter"/>
+  </select>
+
+  <update id="updateStatus">
+    UPDATE `user` SET status = #{status} WHERE user_id = #{userId}
+  </update>
+
+  <update id="updateProfile" parameterType="User">
+    UPDATE `user` SET sex = #{sex}, birthday = #{birthday}, telephone = #{telephone},
+                      email = #{email}, address = #{address}
+    WHERE user_id = #{userId}
+  </update>
+
+  <update id="updatePassword">
+    UPDATE `user` SET password = #{hash} WHERE user_id = #{userId}
+  </update>
 </mapper>

@@ -30,22 +30,22 @@ public class PaymentService {
     public void pay(Integer userId, Integer orderId, String method) {
         Orders o = orderId == null ? null : orderMapper.selectById(orderId);
         if (o == null || !o.getUserId().equals(userId)) {
-            throw new BusinessException("Order not found.");
+            throw BusinessException.of("err.order.notFound");
         }
         if (!o.isPayable()) {
-            throw new BusinessException("This order can no longer be paid.");
+            throw BusinessException.of("err.pay.closed");
         }
         paymentMapper.insertIfAbsent(orderId, o.getTotalPrice()); // orders from before 0.5.0 have no row
         if (MOCK_CARD.equals(method)) {
             if (paymentMapper.markPaid(orderId, MOCK_CARD) == 0) {
-                throw new BusinessException("This order is already paid.");
+                throw BusinessException.of("err.pay.already");
             }
         } else if (PAY_AT_PICKUP.equals(method)) {
             if (paymentMapper.setMethod(orderId, PAY_AT_PICKUP) == 0) {
-                throw new BusinessException("This order is already paid.");
+                throw BusinessException.of("err.pay.already");
             }
         } else {
-            throw new BusinessException("Please choose a payment method.");
+            throw BusinessException.of("err.pay.method");
         }
     }
 

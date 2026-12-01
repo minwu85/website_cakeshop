@@ -9,6 +9,11 @@
   <a href="${pageContext.request.contextPath}/admin/comments">Comments</a>
   <a href="${pageContext.request.contextPath}/admin/blogs">Blog</a>
   <a href="${pageContext.request.contextPath}/admin/team">Team</a>
+  <a href="${pageContext.request.contextPath}/admin/users">Customers</a>
+  <c:if test="${sessionScope.loginAdmin.super}">
+    <a href="${pageContext.request.contextPath}/admin/admins">Administrators</a>
+  </c:if>
+  <a href="${pageContext.request.contextPath}/admin/password">My password</a>
   <form class="ms-auto" method="post" action="${pageContext.request.contextPath}/admin/logout">
     <input type="hidden" name="_csrf" value="${csrfToken}">
     <button class="btn btn-link p-0" type="submit">Sign out</button>

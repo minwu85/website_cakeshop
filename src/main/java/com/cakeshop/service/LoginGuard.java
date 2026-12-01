@@ -46,7 +46,7 @@ public class LoginGuard {
         long now = clock.getAsLong();
         if (e != null && e.lockedUntil > now) {
             long minutes = (e.lockedUntil - now + 59_999) / 60_000;
-            throw new BusinessException("Too many failed attempts. Please try again in " + minutes + " minute(s).", true);
+            throw BusinessException.lockout("err.locked", minutes);
         }
     }
 

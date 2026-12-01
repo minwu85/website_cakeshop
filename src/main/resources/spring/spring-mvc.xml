@@ -15,11 +15,7 @@
   <mvc:default-servlet-handler/>
 
   <!-- i18n: texts in i18n/messages*.properties, language remembered in the "lang" cookie -->
-  <bean id="messageSource" class="org.springframework.context.support.ReloadableResourceBundleMessageSource">
-    <property name="basename" value="classpath:i18n/messages"/>
-    <property name="defaultEncoding" value="UTF-8"/>
-    <property name="fallbackToSystemLocale" value="false"/>
-  </bean>
+  <!-- (the messageSource bean lives in applicationContext.xml so services can use it too) -->
   <bean id="localeResolver" class="com.cakeshop.config.LanguageCookieResolver"/>
 
   <!-- file upload (Servlet 3 multipart; limits are set in web.xml) -->
@@ -49,13 +45,23 @@
       <mvc:mapping path="/cart/**"/>
       <mvc:mapping path="/order/**"/>
       <mvc:mapping path="/comment/**"/>
-      <bean class="com.cakeshop.interceptor.UserAuthInterceptor"/>
+      <bean class="com.cakeshop.interceptor.UserAuthInterceptor">
+        <constructor-arg ref="userMapper"/>
+      </bean>
     </mvc:interceptor>
-    <!-- admin-only pages -->
+    <!-- admin-only pages (an admin is re-checked in the database on every request) -->
     <mvc:interceptor>
       <mvc:mapping path="/admin/**"/>
       <mvc:exclude-mapping path="/admin/login"/>
-      <bean class="com.cakeshop.interceptor.AdminAuthInterceptor"/>
+      <bean class="com.cakeshop.interceptor.AdminAuthInterceptor">
+        <constructor-arg ref="adminMapper"/>
+      </bean>
+    </mvc:interceptor>
+    <!-- Super Admin only: managing other administrators -->
+    <mvc:interceptor>
+      <mvc:mapping path="/admin/admins/**"/>
+      <mvc:mapping path="/admin/admins"/>
+      <bean class="com.cakeshop.interceptor.SuperAdminInterceptor"/>
     </mvc:interceptor>
   </mvc:interceptors>
 

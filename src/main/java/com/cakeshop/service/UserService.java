@@ -3,6 +3,7 @@ package com.cakeshop.service;
 import com.cakeshop.entity.User;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.mapper.UserMapper;
+import com.cakeshop.util.Page;
 import java.util.regex.Pattern;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,22 +31,22 @@ public class UserService {
         telephone = trim(telephone);
 
         if (!NAME.matcher(userName).matches()) {
-            throw new BusinessException("Username must be 3-20 letters, digits or underscores.");
+            throw BusinessException.of("err.username.format");
         }
         if (password == null || password.length() < 6 || password.length() > 64) {
-            throw new BusinessException("Password must be 6-64 characters.");
+            throw BusinessException.of("err.password.length");
         }
         if (!password.equals(confirm)) {
-            throw new BusinessException("The two passwords do not match.");
+            throw BusinessException.of("err.password.mismatch");
         }
         if (!email.isEmpty() && !EMAIL.matcher(email).matches()) {
-            throw new BusinessException("Email address is not valid.");
+            throw BusinessException.of("err.email.invalid");
         }
         if (!telephone.isEmpty() && !PHONE.matcher(telephone).matches()) {
-            throw new BusinessException("Telephone number is not valid.");
+            throw BusinessException.of("err.phone.invalid");
         }
         if (userMapper.selectByName(userName) != null) {
-            throw new BusinessException("That username is already taken.");
+            throw BusinessException.of("err.username.taken");
         }
 
         User user = new User();
@@ -56,7 +57,7 @@ public class UserService {
         try {
             userMapper.insert(user);
         } catch (DuplicateKeyException e) { // two people registering the same name at once
-            throw new BusinessException("That username is already taken.");
+            throw BusinessException.of("err.username.taken");
         }
         return user;
     }
@@ -65,13 +66,30 @@ public class UserService {
     public User login(String userName, String password) {
         User user = userMapper.selectByName(trim(userName));
         if (user == null || password == null || !encoder.matches(password, user.getPassword())) {
-            throw new BusinessException("Invalid username or password.");
+            throw BusinessException.of("err.login.invalid");
         }
         if (user.getStatus() == null || user.getStatus() != 1) {
-            throw new BusinessException("This account has been disabled.");
+            throw BusinessException.of("err.account.disabled");
         }
         user.setPassword(null); // never keep the hash in the session
         return user;
+    }
+
+    // ---------- admin: customer list ----------
+
+    public static final int ADMIN_PAGE_SIZE = 15;
+
+    public Page<User> pageForAdmin(String keyword, int requestedPage) {
+        String kw = keyword == null || keyword.trim().isEmpty() ? null : keyword.trim();
+        long total = userMapper.countSearch(kw);
+        int pageNo = Page.clamp(requestedPage, total, ADMIN_PAGE_SIZE);
+        return new Page<>(userMapper.selectPage(kw, Page.offset(pageNo, ADMIN_PAGE_SIZE), ADMIN_PAGE_SIZE),
+                pageNo, ADMIN_PAGE_SIZE, total);
+    }
+
+    /** Disabling stops sign-in AND ends open sessions (UserAuthInterceptor re-checks the status on every request). */
+    public void setActive(Integer userId, boolean active) {
+        userMapper.updateStatus(userId, active ? 1 : 0);
     }
 
     private static String trim(String s) {

@@ -38,10 +38,10 @@ public class CartService {
         checkQuantity(quantity);
         Cake cake = cakeId == null ? null : cakeMapper.selectById(cakeId);
         if (cake == null || cake.getStatus() == null || cake.getStatus() != 1) {
-            throw new BusinessException("That cake is not available.");
+            throw BusinessException.of("err.cake.unavailable");
         }
         if (cake.getStock() == null || cake.getStock() < 1) {
-            throw new BusinessException("Sorry, " + cake.getCakeName() + " is sold out.");
+            throw BusinessException.of("err.cake.soldout", cake.getCakeName());
         }
         cartMapper.createIfAbsent(userId);
         cartMapper.addItem(cartMapper.selectCartId(userId), cakeId, quantity, MAX_QTY);
@@ -70,7 +70,7 @@ public class CartService {
 
     private static void checkQuantity(int quantity) {
         if (quantity < 1 || quantity > MAX_QTY) {
-            throw new BusinessException("Quantity must be between 1 and " + MAX_QTY + ".");
+            throw BusinessException.of("err.qty.range", MAX_QTY);
         }
     }
 }

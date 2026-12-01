@@ -66,22 +66,21 @@ public class OrderService {
     public Orders placeOrder(Integer userId, String method, String address, String requestedTime, String remark) {
         List<CartItem> items = cartMapper.selectItems(userId);
         if (items.isEmpty()) {
-            throw new BusinessException("Your cart is empty.");
+            throw BusinessException.of("err.cart.empty");
         }
         for (CartItem i : items) {
             if (!i.isBuyable()) {
-                throw new BusinessException(i.getCakeName() + " is no longer available in the quantity you chose. "
-                        + "Please update your cart.");
+                throw BusinessException.of("err.cart.itemGone", i.getCakeName());
             }
         }
 
         if (!DELIVERY.equals(method) && !PICKUP.equals(method)) {
-            throw new BusinessException("Please choose delivery or pickup.");
+            throw BusinessException.of("err.method.choose");
         }
         String addr = address == null ? "" : address.trim();
         if (DELIVERY.equals(method)) {
             if (addr.length() < 5 || addr.length() > 255) {
-                throw new BusinessException("Please enter a delivery address (5-255 characters).");
+                throw BusinessException.of("err.address.required");
             }
         } else {
             addr = null;
@@ -89,15 +88,14 @@ public class OrderService {
         LocalDateTime when = parseTime(requestedTime);
         LocalDateTime earliest = earliestTime(items);
         if (when.isBefore(earliest)) {
-            throw new BusinessException("Your cakes need time to make. The earliest time is "
-                    + earliest.format(INPUT_FORMAT).replace('T', ' ') + ".");
+            throw BusinessException.of("err.time.tooEarly", earliest.format(INPUT_FORMAT).replace('T', ' '));
         }
         if (when.isAfter(now().plusDays(MAX_DAYS_AHEAD))) {
-            throw new BusinessException("Please choose a date within " + MAX_DAYS_AHEAD + " days.");
+            throw BusinessException.of("err.time.tooFar", MAX_DAYS_AHEAD);
         }
         String note = remark == null ? null : remark.trim();
         if (note != null && note.length() > 500) {
-            throw new BusinessException("Remark is too long (max 500 characters).");
+            throw BusinessException.of("err.remark.long");
         }
 
         BigDecimal total = BigDecimal.ZERO;
@@ -120,7 +118,7 @@ public class OrderService {
         // items come sorted by cake_id, so concurrent orders lock rows in the same order (no deadlocks)
         for (CartItem i : items) {
             if (cakeMapper.decrementStock(i.getCakeId(), i.getQuantity()) == 0) {
-                throw new BusinessException("Sorry, " + i.getCakeName() + " was just sold out. Please update your cart.");
+                throw BusinessException.of("err.cake.justSold", i.getCakeName());
             }
             OrderItem line = new OrderItem();
             line.setOrderId(order.getOrderId());
@@ -159,10 +157,10 @@ public class OrderService {
     public void cancelByUser(Integer userId, Integer orderId) {
         Orders o = findForUser(userId, orderId);
         if (o == null) {
-            throw new BusinessException("Order not found.");
+            throw BusinessException.of("err.order.notFound");
         }
         if (orderMapper.updateStatus(orderId, OrderStatus.PENDING, OrderStatus.CANCELLED) == 0) {
-            throw new BusinessException("This order has already been accepted and can no longer be cancelled.");
+            throw BusinessException.of("err.order.cancelTooLate");
         }
         giveStockBack(o);
     }
@@ -226,7 +224,7 @@ public class OrderService {
         try {
             return LocalDateTime.parse(text == null ? "" : text.trim(), INPUT_FORMAT);
         } catch (DateTimeParseException e) {
-            throw new BusinessException("Please choose a valid pickup / delivery date and time.");
+            throw BusinessException.of("err.time.invalid");
         }
     }
 
