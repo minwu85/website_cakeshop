@@ -4,6 +4,7 @@ import com.cakeshop.entity.User;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.LoginGuard;
+import com.cakeshop.service.Texts;
 import com.cakeshop.service.UserService;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
@@ -19,10 +20,12 @@ public class UserController {
 
     private final UserService userService;
     private final LoginGuard loginGuard;
+    private final Texts texts;
 
-    public UserController(UserService userService, LoginGuard loginGuard) {
+    public UserController(UserService userService, LoginGuard loginGuard, Texts texts) {
         this.userService = userService;
         this.loginGuard = loginGuard;
+        this.texts = texts;
     }
 
     @GetMapping("/register")
@@ -46,7 +49,7 @@ public class UserController {
             model.addAttribute("telephone", telephone);
             return "register";
         }
-        redirect.addFlashAttribute("message", "Account created. Please sign in.");
+        redirect.addFlashAttribute("message", texts.get("msg.accountCreated"));
         return "redirect:/login";
     }
 
@@ -88,10 +91,5 @@ public class UserController {
     public String logout(HttpSession session) {
         session.removeAttribute(SessionKeys.LOGIN_USER);
         return "redirect:/";
-    }
-
-    @GetMapping("/account")
-    public String account() {
-        return "account";
     }
 }

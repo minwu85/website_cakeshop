@@ -4,6 +4,7 @@ import com.cakeshop.entity.User;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.CommentService;
+import com.cakeshop.service.Texts;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -15,9 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CommentController {
 
     private final CommentService commentService;
+    private final Texts texts;
 
-    public CommentController(CommentService commentService) {
+    public CommentController(CommentService commentService, Texts texts) {
         this.commentService = commentService;
+        this.texts = texts;
     }
 
     @PostMapping("/comment/add")
@@ -26,7 +29,7 @@ public class CommentController {
                       RedirectAttributes redirect) {
         try {
             commentService.add(user.getUserId(), cakeId, rating, content);
-            redirect.addFlashAttribute("message", "Thank you for your review!");
+            redirect.addFlashAttribute("message", texts.get("msg.reviewThanks"));
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

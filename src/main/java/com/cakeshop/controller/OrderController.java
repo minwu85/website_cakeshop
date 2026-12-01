@@ -1,12 +1,15 @@
 package com.cakeshop.controller;
 
+import com.cakeshop.entity.Address;
 import com.cakeshop.entity.CartItem;
 import com.cakeshop.entity.Orders;
 import com.cakeshop.entity.User;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
+import com.cakeshop.service.AddressService;
 import com.cakeshop.service.CartService;
 import com.cakeshop.service.OrderService;
+import com.cakeshop.service.Texts;
 import com.cakeshop.util.Page;
 import java.util.List;
 import javax.servlet.http.HttpServletRequest;
@@ -27,21 +30,27 @@ public class OrderController {
 
     private final OrderService orderService;
     private final CartService cartService;
+    private final AddressService addressService;
+    private final Texts texts;
 
-    public OrderController(OrderService orderService, CartService cartService) {
+    public OrderController(OrderService orderService, CartService cartService, AddressService addressService,
+                           Texts texts) {
         this.orderService = orderService;
         this.cartService = cartService;
+        this.addressService = addressService;
+        this.texts = texts;
     }
 
     @GetMapping("/order/confirm")
     public String confirm(@SessionAttribute(SessionKeys.LOGIN_USER) User user, Model model,
                           RedirectAttributes redirect) {
         if (!fillConfirmPage(user, model)) {
-            redirect.addFlashAttribute("error", "Your cart is empty.");
+            redirect.addFlashAttribute("error", texts.get("err.cart.empty"));
             return "redirect:/cart";
         }
         model.addAttribute("method", OrderService.PICKUP);
-        model.addAttribute("address", user.getAddress());
+        Address preferred = addressService.preferred(user.getUserId()); // default address of the address book
+        model.addAttribute("address", preferred == null ? "" : preferred.getOneLine());
         return "order/confirm";
     }
 
@@ -53,7 +62,7 @@ public class OrderController {
                          Model model, RedirectAttributes redirect) {
         try {
             Orders order = orderService.placeOrder(user.getUserId(), method, address, requestedTime, remark);
-            redirect.addFlashAttribute("message", "Order " + order.getOrderNo() + " placed. Thank you!");
+            redirect.addFlashAttribute("message", texts.get("msg.orderPlaced", order.getOrderNo()));
             return "redirect:/order/" + order.getOrderId() + "/pay";
         } catch (BusinessException e) {
             if (!fillConfirmPage(user, model)) {
@@ -94,7 +103,7 @@ public class OrderController {
                          RedirectAttributes redirect) {
         try {
             orderService.cancelByUser(user.getUserId(), id);
-            redirect.addFlashAttribute("message", "Order cancelled.");
+            redirect.addFlashAttribute("message", texts.get("msg.orderCancelled"));
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -108,6 +117,7 @@ public class OrderController {
             return false;
         }
         model.addAttribute("items", items);
+        model.addAttribute("addresses", addressService.list(user.getUserId()));
         model.addAttribute("total", CartService.total(items));
         model.addAttribute("earliest",
                 orderService.earliestTime(items).format(OrderService.INPUT_FORMAT));

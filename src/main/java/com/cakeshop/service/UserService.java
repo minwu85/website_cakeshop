@@ -75,6 +75,66 @@ public class UserService {
         return user;
     }
 
+    // ---------- the customer's own account ----------
+
+    private static final java.time.LocalDate OLDEST_BIRTHDAY = java.time.LocalDate.of(1900, 1, 1);
+
+    /** sex: "M", "F", "O" or empty; birthday: yyyy-MM-dd or empty. Address book is separate (AddressService). */
+    public void updateProfile(Integer userId, String sex, String birthday, String telephone, String email) {
+        User current = userId == null ? null : userMapper.selectById(userId);
+        if (current == null) {
+            throw BusinessException.of("err.login.invalid");
+        }
+        String s = trim(sex);
+        if (!s.isEmpty() && !"M".equals(s) && !"F".equals(s) && !"O".equals(s)) {
+            throw BusinessException.of("err.sex.invalid");
+        }
+        String t = trim(telephone);
+        String e = trim(email);
+        if (!e.isEmpty() && (e.length() > 100 || !EMAIL.matcher(e).matches())) {
+            throw BusinessException.of("err.email.invalid");
+        }
+        if (!t.isEmpty() && !PHONE.matcher(t).matches()) {
+            throw BusinessException.of("err.phone.invalid");
+        }
+        java.util.Date birth = null;
+        String b = trim(birthday);
+        if (!b.isEmpty()) {
+            try {
+                java.time.LocalDate d = java.time.LocalDate.parse(b);
+                if (d.isBefore(OLDEST_BIRTHDAY) || d.isAfter(java.time.LocalDate.now())) {
+                    throw BusinessException.of("err.birthday.invalid");
+                }
+                birth = java.sql.Date.valueOf(d);
+            } catch (java.time.format.DateTimeParseException ex) {
+                throw BusinessException.of("err.birthday.invalid");
+            }
+        }
+        User update = new User();
+        update.setUserId(userId);
+        update.setSex(s.isEmpty() ? null : s);
+        update.setBirthday(birth);
+        update.setTelephone(t.isEmpty() ? null : t);
+        update.setEmail(e.isEmpty() ? null : e);
+        update.setAddress(current.getAddress()); // unchanged here
+        userMapper.updateProfile(update);
+    }
+
+    /** Needs the current password (so a stolen open session alone cannot take over the account). */
+    public void changePassword(Integer userId, String current, String newPassword, String confirm) {
+        User u = userId == null ? null : userMapper.selectById(userId);
+        if (u == null || current == null || !encoder.matches(current, u.getPassword())) {
+            throw BusinessException.of("err.password.current");
+        }
+        if (newPassword == null || newPassword.length() < 6 || newPassword.length() > 64) {
+            throw BusinessException.of("err.password.length");
+        }
+        if (!newPassword.equals(confirm)) {
+            throw BusinessException.of("err.password.mismatch");
+        }
+        userMapper.updatePassword(userId, encoder.encode(newPassword));
+    }
+
     // ---------- admin: customer list ----------
 
     public static final int ADMIN_PAGE_SIZE = 15;

@@ -6,6 +6,7 @@ import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.OrderService;
 import com.cakeshop.service.PaymentService;
+import com.cakeshop.service.Texts;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,10 +24,12 @@ public class PaymentController {
 
     private final OrderService orderService;
     private final PaymentService paymentService;
+    private final Texts texts;
 
-    public PaymentController(OrderService orderService, PaymentService paymentService) {
+    public PaymentController(OrderService orderService, PaymentService paymentService, Texts texts) {
         this.orderService = orderService;
         this.paymentService = paymentService;
+        this.texts = texts;
     }
 
     @GetMapping("/order/{id}/pay")
@@ -37,7 +40,7 @@ public class PaymentController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
         }
         if (!order.isPayable()) {
-            redirect.addFlashAttribute("error", "This order does not need payment.");
+            redirect.addFlashAttribute("error", texts.get("err.pay.closed"));
             return "redirect:/order/" + id;
         }
         model.addAttribute("order", order);
@@ -49,9 +52,8 @@ public class PaymentController {
                       @RequestParam String method, RedirectAttributes redirect) {
         try {
             paymentService.pay(user.getUserId(), id, method);
-            redirect.addFlashAttribute("message", PaymentService.MOCK_CARD.equals(method)
-                    ? "Demo payment received. Thank you!"
-                    : "Got it - you will pay in store / on delivery.");
+            redirect.addFlashAttribute("message", texts.get(PaymentService.MOCK_CARD.equals(method)
+                    ? "msg.payDemoDone" : "msg.payLater"));
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

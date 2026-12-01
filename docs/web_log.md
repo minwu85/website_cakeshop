@@ -19,6 +19,54 @@ Entry template / 条目模板:
 
 ---
 
+## 0.8.0 — 2026-12-01
+
+### EN
+- **Main changes:**
+  - **My account** (`/account/**`): edit profile (sex, birthday, phone, email), **change password** (needs the current password), and an **address book** (add / edit / delete, up to 10, one default).
+  - **Checkout** now offers a "Choose a saved address" drop-down and pre-fills the default address; the order still stores a plain text copy of the address.
+  - **More translation:** all account pages and the success messages of cart, order, payment, review and registration (`msg.*`, via the new `Texts` helper) now follow the visitor's language.
+  - New: `Address`, `AddressMapper`, `AddressService`, `AccountController`, `Texts`; `UserService.updateProfile/changePassword`; tests `AddressServiceTest`, `UserAccountTest`. No database change (the `address` table has existed since 0.1.1).
+- **Challenges / improvements:**
+  - Address ids come from the browser, so another customer's id could be sent.
+  - Exactly one default address must always exist, also after deleting the default.
+  - A stolen open session must not be able to change the password silently.
+  - The order's address column is 255 characters; address-book entries must always fit.
+  - Birthday input could be nonsense (future date, year 1800, wrong format).
+- **Solutions:**
+  - Every address SQL statement has `AND user_id = ?` (update, delete, select, set-default); services also check ownership first and answer "Address not found" for foreign ids.
+  - Adding the first address makes it default; deleting the default promotes the newest remaining address; changing the default clears the old flag first, all inside one transaction.
+  - Password change re-checks the current password with BCrypt; the new one must be 6-64 characters and repeated correctly.
+  - Receiver max 50 + phone max 20 + detail max 180 + separators = 254 characters, so "Receiver, phone, detail" always fits.
+  - Birthday must be a real date between 1900-01-01 and today; sex only M / F / O or empty.
+- **Decisions to note:** the old `user.address` column is no longer edited (kept so old data is not lost; checkout uses the address book); profile changes show up at once because the customer interceptor reloads the user each request; admin-screen texts are still English only.
+- **Known gaps (planned):** no email (no confirmation or "forgot password"); no admin audit log; no avatar upload (`pic` unused); flash messages on admin screens are English; nothing has been compiled or run yet.
+- **Not verified:** not compiled or run (Maven/MySQL not installed here), including all new tests.
+
+### 中文
+- **主要改动：**
+  - **我的账户**（`/account/**`）：编辑个人资料（性别、生日、电话、邮箱）、**修改密码**（需要当前密码）、**地址簿**（添加/修改/删除，最多 10 个，其中 1 个默认）。
+  - **结算页**现在提供“选择已保存的地址”下拉框，并预填默认地址；订单仍保存地址的纯文本副本。
+  - **更多翻译：** 所有账户页面，以及购物车、订单、支付、评价、注册的成功提示（`msg.*`，通过新的 `Texts` 辅助类）现在都跟随访客语言。
+  - 新增：`Address`、`AddressMapper`、`AddressService`、`AccountController`、`Texts`；`UserService.updateProfile/changePassword`；测试 `AddressServiceTest`、`UserAccountTest`。数据库无变化（`address` 表自 0.1.1 起就存在）。
+- **难点 / 改进点：**
+  - 地址 ID 来自浏览器，别人可能提交其他顾客的 ID。
+  - 必须始终有且只有一个默认地址，删除默认地址后也一样。
+  - 被盗用的已登录会话不应能悄悄修改密码。
+  - 订单的地址列最长 255 个字符，地址簿内容必须总是放得下。
+  - 生日输入可能是无意义的值（未来日期、1800 年、格式错误）。
+- **解决方案：**
+  - 每条地址 SQL（修改、删除、查询、设为默认）都带 `AND user_id = ?`；服务层也先检查归属，对他人的 ID 一律提示“找不到该地址”。
+  - 添加第一个地址时自动设为默认；删除默认地址时把最新的剩余地址升为默认；更改默认地址时先清除旧标记，全部在一个事务中完成。
+  - 修改密码时用 BCrypt 重新验证当前密码；新密码须为 6-64 个字符并正确重复输入。
+  - 收件人最多 50 + 电话最多 20 + 详细地址最多 180 + 分隔符 = 254 个字符，所以“收件人, 电话, 地址”总能放进订单列。
+  - 生日必须是 1900-01-01 到今天之间的真实日期；性别只能是 M / F / O 或留空。
+- **需要注意的决定：** 旧的 `user.address` 列不再编辑（保留以免丢失旧数据；结算使用地址簿）；因为顾客拦截器每次请求都会重新加载用户，资料修改立即生效；后台页面的文字仍只有英文。
+- **已知不足（计划处理）：** 无邮件（无确认邮件和“忘记密码”）；无管理员操作审计日志；无头像上传（`pic` 未使用）；后台的提示信息仍是英文；至今尚未编译或运行。
+- **未验证：** 尚未编译或运行（本机未安装 Maven/MySQL），包括全部新增测试。
+
+---
+
 ## 0.7.0 — 2026-12-01
 
 ### EN
@@ -379,8 +427,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.8.0 — planned / 计划
+## 0.9.0 — planned / 计划
 ### EN
-- Customer profile editing, change password, address book (the `address` table), use saved addresses at checkout.
+- First real build and run on a machine with Maven + MySQL 8 + Tomcat 9, fixing whatever that finds; admin audit log; order-status emails.
 ### 中文
-- 顾客个人资料编辑、修改密码、地址簿（`address` 表）、下单时使用已保存的地址。
+- 在装有 Maven + MySQL 8 + Tomcat 9 的机器上首次真实构建和运行，并修复发现的问题；管理员操作审计日志；订单状态邮件。

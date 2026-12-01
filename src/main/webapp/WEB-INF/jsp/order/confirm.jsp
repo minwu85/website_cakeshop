@@ -30,7 +30,16 @@
       <label class="form-check-label" for="m2"><spring:message code="confirm.delivery"/></label></div>
   </div>
   <div class="mb-3"><label class="form-label"><spring:message code="confirm.address"/></label>
-    <input class="form-control" name="address" maxlength="255" value="<c:out value='${address}'/>"></div>
+    <c:if test="${not empty addresses}">
+      <select class="form-select mb-2" onchange="if (this.value) { document.getElementById('addr').value = this.value; }">
+        <option value=""><spring:message code="confirm.pickSaved"/></option>
+        <c:forEach var="a" items="${addresses}">
+          <option value="<c:out value='${a.oneLine}'/>"><c:out value="${a.oneLine}"/></option>
+        </c:forEach>
+      </select>
+    </c:if>
+    <input class="form-control" id="addr" name="address" maxlength="255" value="<c:out value='${address}'/>">
+    <div class="form-text"><a href="${pageContext.request.contextPath}/account/addresses"><spring:message code="confirm.manageAddresses"/></a></div></div>
   <div class="mb-3"><label class="form-label"><spring:message code="confirm.time"/></label>
     <input class="form-control" type="datetime-local" name="requestedTime" min="${earliest}" required
            value="<c:out value='${requestedTime}'/>">

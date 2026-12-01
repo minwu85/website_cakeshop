@@ -5,6 +5,7 @@ import com.cakeshop.entity.User;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.CartService;
+import com.cakeshop.service.Texts;
 import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,9 +20,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CartController {
 
     private final CartService cartService;
+    private final Texts texts;
 
-    public CartController(CartService cartService) {
+    public CartController(CartService cartService, Texts texts) {
         this.cartService = cartService;
+        this.texts = texts;
     }
 
     @GetMapping("/cart")
@@ -38,7 +41,7 @@ public class CartController {
                       RedirectAttributes redirect) {
         try {
             cartService.add(user.getUserId(), cakeId, quantity);
-            redirect.addFlashAttribute("message", "Added to your cart.");
+            redirect.addFlashAttribute("message", texts.get("msg.addedToCart"));
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
