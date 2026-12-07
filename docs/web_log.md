@@ -19,6 +19,30 @@ Entry template / 条目模板:
 
 ---
 
+## 0.8.1 — 2026-12-07 (first real build)
+
+### EN
+- **What was done:** for the first time the project was compiled and its tests were run (JDK 21, Maven 3.9.16). Steps and commands are in [BUILD_AND_RUN.md](BUILD_AND_RUN.md).
+- **Result:** all main and test code (about 150 files written without a compiler) **compiled on the first try**; 102 unit tests ran, 101 passed and 1 failed.
+- **Problem 1 — Maven and MySQL clients are not on the PATH.** `mvn` and `mysql` were "not found" even though both are installed.
+  **Solution:** Maven was found in `C:\Users\minwu\.m2\wrapper\dists\...` and MySQL in `D:\minwu\App\MySQL\MySQL Server 8.0\bin`; both are called by full path, and `JAVA_HOME` is set per window. Written down in `BUILD_AND_RUN.md` (no system settings were changed).
+- **Problem 2 — `AdminServiceTest.createsAdminWithHashedPassword` failed.** The test read the password hash from an ArgumentCaptor *after* `AdminService.create` had finished; but `create` deliberately clears the hash from the object (so it never leaks to a page or session), and the captor holds that same object, so it saw `null`.
+  **Solution:** the code was correct, the test was wrong. The test now records the hash at the moment of the insert (`doAnswer`) and also asserts that the returned object has no hash. Lesson: a captor stores a reference, not a copy.
+- **Not yet done:** the database tests (`mvn test -Pdb`). They need `jdbc.properties` with the local MySQL password, which only the owner should enter (see below). SQL in the mapper XML files has therefore still **not** been executed against MySQL.
+- **Housekeeping noticed:** an unrelated file `Min_Wu_Resume1.docx` sits in the project folder; it is deliberately **not** committed. Git prints "LF will be replaced by CRLF" warnings on Windows (harmless; a `.gitattributes` can silence them later).
+
+### 中文
+- **做了什么：** 项目第一次被真正编译并运行测试（JDK 21、Maven 3.9.16）。步骤和命令见 [BUILD_AND_RUN.md](BUILD_AND_RUN.md)。
+- **结果：** 之前没有编译器时写的约 150 个文件，**一次编译通过**；运行了 102 个单元测试，101 个通过，1 个失败。
+- **问题 1 — Maven 和 MySQL 客户端不在 PATH 中。** 虽然都已安装，但 `mvn`、`mysql` 命令提示“找不到”。
+  **解决：** Maven 位于 `C:\Users\minwu\.m2\wrapper\dists\...`，MySQL 位于 `D:\minwu\App\MySQL\MySQL Server 8.0\bin`；用完整路径调用，并在每个窗口设置 `JAVA_HOME`。已写入 `BUILD_AND_RUN.md`（没有修改任何系统设置）。
+- **问题 2 — `AdminServiceTest.createsAdminWithHashedPassword` 失败。** 测试在 `AdminService.create` 执行完之后才从 ArgumentCaptor 读取密码哈希；但 `create` 会故意把哈希从对象中清除（避免泄露到页面或会话），而 captor 保存的正是同一个对象，所以读到 `null`。
+  **解决：** 代码是对的，错的是测试。测试现在用 `doAnswer` 在插入的那一刻记录哈希，并断言返回的对象不含哈希。经验：captor 保存的是引用，不是副本。
+- **尚未完成：** 数据库测试（`mvn test -Pdb`）。它需要带本机 MySQL 密码的 `jdbc.properties`，密码应由你本人填写（见下）。因此 mapper XML 中的 SQL **仍未**在 MySQL 上执行过。
+- **顺便发现：** 项目文件夹里有一个无关的文件 `Min_Wu_Resume1.docx`，已刻意**不**提交。Windows 上 git 会提示“LF 将被替换为 CRLF”（无害；以后可用 `.gitattributes` 消除）。
+
+---
+
 ## 0.8.0 — 2026-12-01
 
 ### EN

@@ -74,12 +74,22 @@ public class AdminServiceTest {
 
     @Test
     public void createsAdminWithHashedPassword() {
-        service.create(1, " newadmin ", "longpassword", "New Admin", "n@x.com", "NORMAL");
+        // The service clears the hash from the object it returns, and a captor keeps the SAME object,
+        // so read the hash at the moment of the insert instead of afterwards.
+        final String[] hashAtInsert = new String[1];
+        org.mockito.Mockito.doAnswer(inv -> {
+            hashAtInsert[0] = ((Admin) inv.getArgument(0)).getAdminPwd();
+            return 1;
+        }).when(mapper).insert(any(Admin.class));
+
+        Admin returned = service.create(1, " newadmin ", "longpassword", "New Admin", "n@x.com", "NORMAL");
+
         ArgumentCaptor<Admin> c = ArgumentCaptor.forClass(Admin.class);
         verify(mapper).insert(c.capture());
         assertEquals("newadmin", c.getValue().getAdminName());
-        assertTrue(encoder.matches("longpassword", c.getValue().getAdminPwd()));
         assertEquals("NORMAL", c.getValue().getRole());
+        assertTrue(encoder.matches("longpassword", hashAtInsert[0]));
+        assertNull("the returned object must not carry the hash", returned.getAdminPwd());
     }
 
     @Test
