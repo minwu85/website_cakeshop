@@ -50,6 +50,22 @@ Get-Content sql\seed.sql   -Raw -Encoding UTF8 | & $mysql -u root -p --default-c
 Runs `ConnectionDbTest` and `OrderFlowDbTest` against the real MySQL; every test rolls back, so the data stays as it was.
 运行 `ConnectionDbTest` 和 `OrderFlowDbTest`；每个测试结束后都会回滚，数据保持原样。
 
+## 5a. Quick start without installing Tomcat / 不安装 Tomcat 直接运行
+
+The `run` profile adds an embedded Tomcat 9 (developer use only; not in the WAR). Start it from the project folder:
+`run` profile 带有内嵌的 Tomcat 9（仅供开发使用，不会进入 WAR）。在项目目录执行：
+
+```powershell
+$cpFile = "$env:TEMP\cakeshop-cp.txt"
+& $mvn -B -q -Prun dependency:build-classpath "-Dmdep.outputFile=$cpFile" '-Dmdep.includeScope=test'
+& $mvn -B -q -Prun test-compile
+$cp = 'target\test-classes;target\classes;' + (Get-Content $cpFile -Raw).Trim()
+& "$env:JAVA_HOME\bin\java.exe" -cp $cp com.cakeshop.dev.DevServer      # Ctrl+C stops it
+```
+
+Open `http://localhost:8080/cakeshop/`. JSP changes show after a browser refresh; Java changes need `mvn -q compile` and a restart. Note the quotes around `-Dmdep.includeScope=test`: PowerShell splits the argument at the dot otherwise.
+打开 `http://localhost:8080/cakeshop/`。改 JSP 后刷新浏览器即可；改 Java 需要 `mvn -q compile` 并重启。注意给 `-Dmdep.includeScope=test` 加引号，否则 PowerShell 会在点号处拆开参数。
+
 ## 5. Run the site / 运行网站
 
 The project builds a WAR for Tomcat 9 (`javax.servlet`). Tomcat 10+ will NOT work (it uses `jakarta.*`).

@@ -19,6 +19,32 @@ Entry template / 条目模板:
 
 ---
 
+## 0.9.1 — 2026-12-16 (README, Tomcat 9 run, first browser-level check)
+
+### EN
+- **Main changes:** new `README.md` (what the project is, features, technology, structure, security, quick start, status; English + 中文); `-Prun` Maven profile with an **embedded Tomcat 9.0.98** and `src/dev/java/.../DevServer.java`, so the site can be started without installing Tomcat; commands in `docs/BUILD_AND_RUN.md`; one-line `<title>` in the page header. The personal file `Min_Wu_Resume1.docx` is no longer in the project folder.
+- **Checked on a real Tomcat 9 for the first time:** the Spring configuration starts (root + MVC context, 3.8 s + 1.7 s); JSPs compile; `/login`, `/register` and `/admin/login` return 200 with the CSRF field, translated texts and the page title; `?lang=zh` switches to Chinese and sets an HttpOnly `lang` cookie, `?lang=en` switches back.
+- **Problem 1 — no Tomcat installed.** Only MySQL and Maven were found on the machine, and downloading and installing Tomcat by hand was not wanted.
+  **Solution:** an embedded Tomcat from Maven Central in an opt-in profile (`-Prun`). The dev launcher lives in `src/dev/java` and is added as a test source only in that profile (build-helper plugin), so normal builds and the WAR do not contain Tomcat classes.
+- **Problem 2 — PowerShell breaks Maven options that contain a dot.** `-Dmdep.includeScope=test` was cut at the dot and Maven reported "Unknown lifecycle phase".
+  **Solution:** put the option in single quotes. Written into `BUILD_AND_RUN.md`.
+- **Problem 3 — the `<title>` contained line breaks and spaces** (from the multi-line `<c:choose>`). Harmless, but untidy. **Solution:** the tag is written on one line.
+- **Problem 4 (still open) — the database login.** `jdbc.properties` still holds the placeholder password, so every page that reads the database (home, cakes, cart...) answers HTTP 500, as expected. MySQL80 itself is now running (listening on 3306). The password must be typed by the owner; nothing was guessed or tried.
+- **Not yet done for 1.0.0:** load `schema.sql` + `seed.sql`, run `mvn test -Pdb`, click through every customer and admin page.
+
+### 中文
+- **主要改动：** 新增 `README.md`（项目介绍、功能、技术、结构、安全、快速开始、状态；英文 + 中文）；新增 `-Prun` Maven profile，带**内嵌 Tomcat 9.0.98** 和 `src/dev/java/.../DevServer.java`，无需安装 Tomcat 即可启动网站；命令写在 `docs/BUILD_AND_RUN.md`；页面头部的 `<title>` 改为一行。个人文件 `Min_Wu_Resume1.docx` 已不在项目文件夹中。
+- **第一次在真实的 Tomcat 9 上检查：** Spring 配置可启动（根容器 + MVC 容器，3.8 秒 + 1.7 秒）；JSP 可编译；`/login`、`/register`、`/admin/login` 返回 200，带有 CSRF 字段、已翻译的文字和页面标题；`?lang=zh` 切换为中文并设置 HttpOnly 的 `lang` Cookie，`?lang=en` 可切换回来。
+- **问题 1 — 没有安装 Tomcat。** 机器上只找到 MySQL 和 Maven，也不想手动下载安装 Tomcat。
+  **解决：** 在一个需主动开启的 profile（`-Prun`）里使用 Maven 中央库的内嵌 Tomcat。启动器放在 `src/dev/java`，只在该 profile 中（通过 build-helper 插件）作为测试源码加入，所以正常构建和 WAR 都不含 Tomcat 类。
+- **问题 2 — PowerShell 会拆开含点号的 Maven 参数。** `-Dmdep.includeScope=test` 在点号处被截断，Maven 报 “Unknown lifecycle phase”。
+  **解决：** 给参数加单引号。已写入 `BUILD_AND_RUN.md`。
+- **问题 3 — `<title>` 中含有换行和空格**（来自多行的 `<c:choose>`）。无害但不整洁。**解决：** 把标签写在一行里。
+- **问题 4（仍未解决）— 数据库登录。** `jdbc.properties` 里仍是占位密码，所以所有要读数据库的页面（首页、蛋糕、购物车等）按预期返回 HTTP 500。MySQL80 现在已运行（监听 3306）。密码必须由你本人填写；没有猜测或尝试任何密码。
+- **1.0.0 还差：** 执行 `schema.sql` + `seed.sql`，运行 `mvn test -Pdb`，逐页点击检查所有顾客和管理员页面。
+
+---
+
 ## 0.9.0 — 2026-12-16
 
 ### EN

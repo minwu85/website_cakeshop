@@ -6,10 +6,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><c:choose>
-    <c:when test="${not empty param.titleKey}"><spring:message code="${param.titleKey}" text="Cake Shop"/></c:when>
-    <c:otherwise><c:out value="${param.title}" default="Cake Shop"/></c:otherwise>
-  </c:choose> - Cake Shop</title>
+  <title><c:choose><c:when test="${not empty param.titleKey}"><spring:message code="${param.titleKey}" text="Cake Shop"/></c:when><c:otherwise><c:out value="${param.title}" default="Cake Shop"/></c:otherwise></c:choose> - Cake Shop</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Playfair+Display:wght@600&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
   <link href="${pageContext.request.contextPath}/css/style.css" rel="stylesheet">
