@@ -32,13 +32,15 @@ public class OrderService {
     private final CartMapper cartMapper;
     private final CakeMapper cakeMapper;
     private final PaymentMapper paymentMapper;
+    private final OrderNotifier notifier;
 
     public OrderService(OrderMapper orderMapper, CartMapper cartMapper, CakeMapper cakeMapper,
-                        PaymentMapper paymentMapper) {
+                        PaymentMapper paymentMapper, OrderNotifier notifier) {
         this.orderMapper = orderMapper;
         this.cartMapper = cartMapper;
         this.cakeMapper = cakeMapper;
         this.paymentMapper = paymentMapper;
+        this.notifier = notifier;
     }
 
     /** Overridable so tests can fix the clock. */
@@ -131,6 +133,7 @@ public class OrderService {
         }
         Integer cartId = cartMapper.selectCartId(userId);
         cartMapper.clear(cartId);
+        notifier.orderPlaced(order); // e-mail goes out only after the transaction has committed
         return order;
     }
 
@@ -163,6 +166,7 @@ public class OrderService {
             throw BusinessException.of("err.order.cancelTooLate");
         }
         giveStockBack(o);
+        notifier.statusChanged(o, OrderStatus.CANCELLED);
     }
 
     // ---------- admin ----------
@@ -199,6 +203,7 @@ public class OrderService {
             o.setItems(orderMapper.selectItems(orderId));
             giveStockBack(o);
         }
+        notifier.statusChanged(o, to);
     }
 
     public long countByStatus(String status) {

@@ -7,7 +7,9 @@
         http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
         http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
-  <context:property-placeholder location="classpath:jdbc.properties"/>
+  <!-- jdbc.properties is the owner's private file (git-ignored). Missing file = not an error here; values then
+       must come from system properties / environment (this is how WebWiringTest runs without a database). -->
+  <context:property-placeholder location="classpath:jdbc.properties" ignore-resource-not-found="true"/>
 
   <!-- Services only; controllers are scanned by spring-mvc.xml -->
   <context:component-scan base-package="com.cakeshop">

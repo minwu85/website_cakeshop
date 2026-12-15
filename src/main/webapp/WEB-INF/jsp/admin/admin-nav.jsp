@@ -12,6 +12,7 @@
   <a href="${pageContext.request.contextPath}/admin/users">Customers</a>
   <c:if test="${sessionScope.loginAdmin.super}">
     <a href="${pageContext.request.contextPath}/admin/admins">Administrators</a>
+    <a href="${pageContext.request.contextPath}/admin/audit">Audit log</a>
   </c:if>
   <a href="${pageContext.request.contextPath}/admin/password">My password</a>
   <form class="ms-auto" method="post" action="${pageContext.request.contextPath}/admin/logout">

@@ -57,10 +57,19 @@
         <constructor-arg ref="adminMapper"/>
       </bean>
     </mvc:interceptor>
-    <!-- Super Admin only: managing other administrators -->
+    <!-- audit trail of everything admins change (logs after the request, so it also sees sign-in attempts) -->
+    <mvc:interceptor>
+      <mvc:mapping path="/admin/**"/>
+      <bean class="com.cakeshop.interceptor.AuditInterceptor">
+        <constructor-arg ref="auditService"/>
+      </bean>
+    </mvc:interceptor>
+    <!-- Super Admin only: managing other administrators and reading the audit log -->
     <mvc:interceptor>
       <mvc:mapping path="/admin/admins/**"/>
       <mvc:mapping path="/admin/admins"/>
+      <mvc:mapping path="/admin/audit/**"/>
+      <mvc:mapping path="/admin/audit"/>
       <bean class="com.cakeshop.interceptor.SuperAdminInterceptor"/>
     </mvc:interceptor>
   </mvc:interceptors>

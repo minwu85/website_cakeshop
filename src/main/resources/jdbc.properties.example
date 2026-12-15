@@ -10,3 +10,13 @@ jdbc.password=change_me
 # Leave admin.init.password blank to skip. Min 8 characters. Remove it after first start.
 admin.init.name=superadmin
 admin.init.password=
+
+# Order e-mails. OFF by default: mails are only written to the server log.
+# To really send: mail.enabled=true plus your SMTP server (use an app password, never your main password).
+mail.enabled=false
+mail.host=
+mail.port=587
+mail.starttls=true
+mail.username=
+mail.password=
+mail.from=

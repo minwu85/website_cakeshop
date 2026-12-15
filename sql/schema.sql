@@ -4,8 +4,23 @@ USE cakeshop;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS payment, comment, order_item, orders, cart_item, cart, address,
-    cake, cake_type, blog, team_member, `user`, admin;
+    cake, cake_type, blog, team_member, `user`, admin, audit_log;
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Who did what in the admin area (0.9.0). No foreign keys on purpose: history must survive deleted admins.
+CREATE TABLE audit_log (
+    log_id      BIGINT PRIMARY KEY AUTO_INCREMENT,
+    admin_id    INT          NULL,
+    admin_name  VARCHAR(50)  NULL,
+    action      VARCHAR(60)  NOT NULL,
+    target_id   VARCHAR(20)  NULL,
+    detail      VARCHAR(255) NULL,
+    outcome     VARCHAR(10)  NOT NULL COMMENT 'OK | FAILED | ERROR',
+    ip          VARCHAR(45)  NULL,
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_audit_time (create_time),
+    INDEX idx_audit_action (action)
+) ENGINE=InnoDB;
 
 CREATE TABLE admin (
     admin_id    INT PRIMARY KEY AUTO_INCREMENT,

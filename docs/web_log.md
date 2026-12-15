@@ -19,6 +19,64 @@ Entry template / 条目模板:
 
 ---
 
+## 0.9.0 — 2026-12-16
+
+### EN
+- **Main changes:**
+  - **Audit log** (`/admin/audit`, Super Admin only): every state-changing admin request is recorded (who, what, target id, result OK / FAILED / ERROR, IP, time), including sign-in attempts. New table `audit_log` (`sql/migrations/0.9.0.sql`).
+  - **Order e-mails:** the customer is e-mailed when an order is placed and whenever its status changes (accepted, preparing, ready, completed, rejected, cancelled). The mail is bilingual (English + 中文). **Off by default**: with `mail.enabled=false` the mail is only written to the server log; set `mail.*` in `jdbc.properties` to use a real SMTP server.
+  - **Full-context test (`WebWiringTest`):** starts the real Spring configuration and sends requests through the real interceptors without a database. It checks wiring, all mapper XML files, CSRF, login redirects, POST-only sign-out and the language cookie.
+  - New: `AuditInterceptor`, `AuditService`, `AuditMapper`, `MailService`, `OrderNotifier`; tests `AuditInterceptorTest`, `AuditServiceTest`, `MailServiceTest`, `OrderNotifierTest`, `WebWiringTest`. Now **135 unit tests, all passing** (run with real Maven this time).
+- **Challenges / improvements:**
+  - Logging admin actions in about 25 controller methods would be repetitive and easy to forget.
+  - Passwords or private text must never end up in a log.
+  - Sign-out removes the admin from the session, so afterwards nobody knows who signed out; failed sign-ins have no admin at all.
+  - A mail must not be sent for an order that is rolled back, and a broken mail server must not break or slow down ordering.
+  - Mail headers can be attacked with line breaks in addresses.
+  - Customers' e-mail addresses are optional; their language is not stored.
+- **Solutions:**
+  - One `AuditInterceptor` on `/admin/**` derives the action from the URL (`/admin/orders/12/status` → `orders:status`, target `12`), takes the result from the flash message ("error" = FAILED) and so needs **no change in any controller**. It runs after the CSRF and login checks.
+  - Only a whitelist of request values (`to`, `role`, `status`, `adminName`, ...) is kept; control characters are removed and each value is cut to 40 characters. A test proves that password fields and remarks are not logged. A failure to write the log is caught and only goes to the server log.
+  - The acting admin is remembered *before* the controller runs (`preHandle`), so sign-out is attributed correctly; for failed sign-ins the tried name is kept (cleaned) which helps to spot guessing.
+  - `OrderNotifier` registers the send as a transaction `afterCommit` callback; a rolled-back order sends nothing (tested). Sending runs on a background thread and all errors are caught and logged without the mail text or password.
+  - `MailService` accepts only simple single addresses (no `\n`, `,`, `<`), removes line breaks from the subject and hides addresses in logs (`a***@example.com`).
+  - The mail contains English and 中文 one after the other; no free text from the customer is put in it.
+- **Problems met while building (first time with a real compiler for this code):**
+  1. `javax.annotation.PreDestroy` does not exist on JDK 11+ (compile error). **Solution:** `MailService` implements Spring's `DisposableBean` instead, no extra library.
+  2. `WebWiringTest`: `getBeansOfType` returned nothing because it searches only the child (MVC) context, not the root. **Solution:** use `getBean(Class)`, which also asks the parent. (Test mistake, not an application bug.)
+  3. The context needs `jdbc.properties`, which does not exist on a fresh clone. **Solution:** `ignore-resource-not-found="true"` on the placeholder; real values still come from the file, tests pass them as properties. The pool connects lazily, so no database is needed for the wiring test.
+- **Known gaps (planned):** the database tests (`mvn test -Pdb`) have been **skipped on request** (MySQL was stopped and no password was configured), so the SQL in the mapper XML files has still never run against MySQL; the audit log has no retention/cleanup; no e-mail verification of customers' addresses; no "forgot password" mail yet.
+- **Upgrade note:** existing databases run `sql/migrations/0.9.0.sql`.
+
+### 中文
+- **主要改动：**
+  - **审计日志**（`/admin/audit`，仅超级管理员）：记录每一个修改数据的后台请求（谁、做了什么、目标 ID、结果 OK / FAILED / ERROR、IP、时间），包括登录尝试。新增表 `audit_log`（`sql/migrations/0.9.0.sql`）。
+  - **订单邮件：** 订单提交以及状态每次变化（已接单、制作中、已备好、已完成、已拒绝、已取消）时，会给顾客发邮件，内容为中英双语。**默认关闭**：`mail.enabled=false` 时邮件只写入服务器日志；要真正发送，请在 `jdbc.properties` 中配置 `mail.*` 的 SMTP 服务器。
+  - **完整上下文测试（`WebWiringTest`）：** 启动真实的 Spring 配置，让请求通过真实的拦截器，但不需要数据库。检查装配、所有 mapper XML、CSRF、登录跳转、POST 退出登录和语言 Cookie。
+  - 新增：`AuditInterceptor`、`AuditService`、`AuditMapper`、`MailService`、`OrderNotifier`；测试 `AuditInterceptorTest`、`AuditServiceTest`、`MailServiceTest`、`OrderNotifierTest`、`WebWiringTest`。现在共 **135 个单元测试，全部通过**（这次用真实的 Maven 运行）。
+- **难点 / 改进点：**
+  - 在大约 25 个控制器方法里分别记录日志，既重复又容易遗漏。
+  - 密码或私人文字绝不能进入日志。
+  - 退出登录会把管理员从会话中移除，之后就不知道是谁退出的；登录失败时根本没有管理员。
+  - 回滚的订单不应发邮件；邮件服务器出问题也不能拖慢或破坏下单。
+  - 地址中的换行符可能被用来攻击邮件头。
+  - 顾客的邮箱是可选的，而且没有保存他们的语言。
+- **解决方案：**
+  - 在 `/admin/**` 上放一个 `AuditInterceptor`，从 URL 推出操作名（`/admin/orders/12/status` → `orders:status`，目标 `12`），从 flash 消息得出结果（含 “error” 即 FAILED），因此**不需要修改任何控制器**。它在 CSRF 和登录检查之后运行。
+  - 只保留白名单中的请求值（`to`、`role`、`status`、`adminName` 等）；清除控制字符，每个值最多 40 个字符。测试证明密码字段和备注不会被记录。写日志失败时只记录到服务器日志，不影响操作。
+  - 在控制器运行**之前**（`preHandle`）记住操作者，所以退出登录也能正确归属；登录失败时保留（清理后的）尝试用户名，便于发现猜密码行为。
+  - `OrderNotifier` 把发送注册为事务的 `afterCommit` 回调；回滚的订单不会发邮件（已测试）。发送在后台线程执行，所有错误都被捕获并记录，日志里不含邮件正文和密码。
+  - `MailService` 只接受简单的单个地址（不含 `\n`、`,`、`<`），主题中的换行会被去掉，日志中的地址会被隐藏（`a***@example.com`）。
+  - 邮件依次包含英文和中文；不放入顾客输入的自由文本。
+- **构建时遇到的问题（这批代码第一次有真实编译器）：**
+  1. `javax.annotation.PreDestroy` 在 JDK 11+ 中不存在（编译错误）。**解决：** `MailService` 改为实现 Spring 的 `DisposableBean`，无需额外库。
+  2. `WebWiringTest`：`getBeansOfType` 什么都没返回，因为它只搜索子容器（MVC），不搜索根容器。**解决：** 改用 `getBean(Class)`，它也会向父容器查找。（测试写错，不是程序的 bug。）
+  3. 上下文需要 `jdbc.properties`，而刚克隆的仓库里没有这个文件。**解决：** 占位符配置加 `ignore-resource-not-found="true"`；真实值仍来自该文件，测试则用属性传入。连接池是懒连接，所以装配测试不需要数据库。
+- **已知不足（计划处理）：** 数据库测试（`mvn test -Pdb`）已**按你的要求跳过**（MySQL 当时未启动，也没有配置密码），所以 mapper XML 里的 SQL 仍从未在 MySQL 上运行过；审计日志没有保留期限/清理；没有验证顾客邮箱是否真实；还没有“忘记密码”邮件。
+- **升级说明：** 已有数据库执行 `sql/migrations/0.9.0.sql`。
+
+---
+
 ## 0.8.1 — 2026-12-07 (first real build)
 
 ### EN
@@ -451,8 +509,8 @@ Entry template / 条目模板:
 
 ---
 
-## 0.9.0 — planned / 计划
+## 1.0.0 — planned / 计划
 ### EN
-- First real build and run on a machine with Maven + MySQL 8 + Tomcat 9, fixing whatever that finds; admin audit log; order-status emails.
+- Run the database tests against MySQL (`mvn test -Pdb`) and fix SQL problems; deploy to Tomcat 9 and click through every page; "forgot password" by e-mail; audit-log retention.
 ### 中文
-- 在装有 Maven + MySQL 8 + Tomcat 9 的机器上首次真实构建和运行，并修复发现的问题；管理员操作审计日志；订单状态邮件。
+- 对 MySQL 运行数据库测试（`mvn test -Pdb`）并修复 SQL 问题；部署到 Tomcat 9 并逐页点击检查；邮件“忘记密码”；审计日志的保留期限。

@@ -37,6 +37,7 @@ public class OrderServiceTest {
     private CartMapper cartMapper;
     private CakeMapper cakeMapper;
     private PaymentMapper paymentMapper;
+    private OrderNotifier notifier;
     private OrderService service;
 
     @Before
@@ -45,7 +46,8 @@ public class OrderServiceTest {
         cartMapper = mock(CartMapper.class);
         cakeMapper = mock(CakeMapper.class);
         paymentMapper = mock(PaymentMapper.class);
-        service = new OrderService(orderMapper, cartMapper, cakeMapper, paymentMapper) {
+        notifier = mock(OrderNotifier.class);
+        service = new OrderService(orderMapper, cartMapper, cakeMapper, paymentMapper, notifier) {
             @Override
             protected LocalDateTime now() {
                 return NOW;
@@ -102,6 +104,7 @@ public class OrderServiceTest {
 
         verify(cakeMapper).decrementStock(1, 2);
         verify(cartMapper).clear(70);
+        verify(notifier).orderPlaced(any(Orders.class)); // customer is told (after commit)
         verify(paymentMapper).insertIfAbsent(any(), org.mockito.ArgumentMatchers.argThat(
                 (BigDecimal b) -> b.compareTo(new BigDecimal("90.00")) == 0)); // UNPAID row with the server total
     }
@@ -182,6 +185,7 @@ public class OrderServiceTest {
         service.cancelByUser(7, 10);
         verify(cakeMapper).incrementStock(1, 2);
         verify(paymentMapper).refundIfPaid(10); // a paid order is refunded (mock)
+        verify(notifier).statusChanged(any(Orders.class), org.mockito.ArgumentMatchers.eq("CANCELLED"));
     }
 
     @Test
@@ -217,6 +221,7 @@ public class OrderServiceTest {
         when(orderMapper.updateStatus(10, "PENDING", "ACCEPTED")).thenReturn(1);
         service.adminChangeStatus(10, "ACCEPTED");
         verify(cakeMapper, never()).incrementStock(anyInt(), anyInt());
+        verify(notifier).statusChanged(any(Orders.class), org.mockito.ArgumentMatchers.eq("ACCEPTED"));
     }
 
     @Test
@@ -236,6 +241,7 @@ public class OrderServiceTest {
             fail("expected BusinessException");
         } catch (BusinessException expected) {
             verify(cakeMapper, never()).incrementStock(anyInt(), anyInt());
+            verify(notifier, never()).statusChanged(any(Orders.class), org.mockito.ArgumentMatchers.anyString());
         }
     }
 
