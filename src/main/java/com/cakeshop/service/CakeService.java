@@ -66,6 +66,60 @@ public class CakeService {
 
     // ---------- admin side ----------
 
+    // ---------- admin product table (1.3.0) ----------
+
+    public static final int ADMIN_PAGE_SIZE = 20;
+    public static final List<String> ADMIN_STATES = java.util.Arrays.asList("ALL", "LISTED", "UNLISTED", "LOW", "SOLDOUT");
+    public static final List<String> ADMIN_SORTS = java.util.Arrays.asList("new", "name", "priceAsc", "priceDesc", "stockAsc", "stockDesc");
+    public static final List<String> BULK_ACTIONS = java.util.Arrays.asList("LIST", "UNLIST", "TAG_BESTSELLER", "TAG_NEW", "TAG_SEASONAL", "TAG_NONE");
+    public static final int BULK_MAX = 100;
+
+    public Page<Cake> pageForAdmin(Integer typeId, String keyword, String state, String sort, int requestedPage) {
+        String kw = blankToNull(keyword);
+        String st = ADMIN_STATES.contains(state) ? state : "ALL";
+        String so = ADMIN_SORTS.contains(sort) ? sort : "new";
+        long total = cakeMapper.countAdmin(typeId, kw, st);
+        int pageNo = Page.clamp(requestedPage, total, ADMIN_PAGE_SIZE);
+        return new Page<>(cakeMapper.selectAdminPage(typeId, kw, st, so, Page.offset(pageNo, ADMIN_PAGE_SIZE), ADMIN_PAGE_SIZE),
+                pageNo, ADMIN_PAGE_SIZE, total);
+    }
+
+    public java.util.Map<String, Object> adminCounts() {
+        return cakeMapper.adminCounts();
+    }
+
+    /** Quick stock edit. Fails (instead of overwriting) when the stock changed since the admin loaded the page. */
+    public void setStockIfSeen(Integer cakeId, Integer stock, Integer seen) {
+        if (cakeId == null || stock == null || seen == null) {
+            throw new BusinessException("Please enter the new stock number.");
+        }
+        range(stock, 0, 100000, "Stock must be 0-100000.");
+        if (cakeMapper.updateStockIfSeen(cakeId, stock, seen) == 0) {
+            throw new BusinessException("The stock was changed meanwhile (maybe a customer just bought this cake). Please check the new number and try again.");
+        }
+    }
+
+    /** One action for many cakes at once. Returns how many rows were touched. */
+    public int bulk(String action, List<Integer> ids) {
+        if (!BULK_ACTIONS.contains(action)) {
+            throw new BusinessException("Please choose what to do with the selected cakes.");
+        }
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException("Please tick at least one cake.");
+        }
+        if (ids.size() > BULK_MAX) {
+            throw new BusinessException("Please select at most " + BULK_MAX + " cakes at a time.");
+        }
+        switch (action) {
+            case "LIST": return cakeMapper.updateStatusBulk(ids, 1);
+            case "UNLIST": return cakeMapper.updateStatusBulk(ids, 0);
+            case "TAG_BESTSELLER": return cakeMapper.updateTagBulk(ids, "BESTSELLER");
+            case "TAG_NEW": return cakeMapper.updateTagBulk(ids, "NEW");
+            case "TAG_SEASONAL": return cakeMapper.updateTagBulk(ids, "SEASONAL");
+            default: return cakeMapper.updateTagBulk(ids, null);
+        }
+    }
+
     public List<Cake> listForAdmin() {
         return cakeMapper.selectList(null, null, false, 0, null, "new"); // no limit: the admin sees every cake
     }

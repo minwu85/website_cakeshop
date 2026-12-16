@@ -34,6 +34,13 @@
     });
   });
 
+  // "tick all" box in admin tables: <input type="checkbox" data-select-all="ids">
+  document.querySelectorAll('[data-select-all]').forEach(function (box) {
+    box.addEventListener('change', function () {
+      document.querySelectorAll('input[type=checkbox][name="' + box.getAttribute('data-select-all') + '"]').forEach(function (c) { c.checked = box.checked; });
+    });
+  });
+
   document.querySelectorAll('img[data-fallback]').forEach(function (img) {
     img.addEventListener('error', function () {
       var d = document.createElement('div');

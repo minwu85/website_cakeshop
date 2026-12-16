@@ -4,6 +4,9 @@ import com.cakeshop.entity.Cake;
 import com.cakeshop.exception.BusinessException;
 import com.cakeshop.service.CakeService;
 import com.cakeshop.service.CakeTypeService;
+import com.cakeshop.util.Page;
+import java.util.List;
+import javax.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.WebDataBinder;
@@ -36,9 +39,60 @@ public class AdminCakeController {
     }
 
     @GetMapping("/admin/cakes")
-    public String list(Model model) {
-        model.addAttribute("cakes", cakeService.listForAdmin());
+    public String list(@RequestParam(required = false) String q, @RequestParam(required = false) Integer typeId,
+                       @RequestParam(required = false) String state, @RequestParam(required = false) String sort,
+                       @RequestParam(defaultValue = "1") int page, HttpServletRequest request, Model model) {
+        Page<Cake> result = cakeService.pageForAdmin(typeId, q, state, sort, page);
+        model.addAttribute("cakes", result.getItems());
+        model.addAttribute("total", result.getTotal());
+        model.addAttribute("pageNo", result.getPageNo());
+        model.addAttribute("counts", cakeService.adminCounts());
+        String uri = request.getRequestURI().substring(request.getContextPath().length());
+        model.addAttribute("back", request.getQueryString() == null ? uri : uri + "?" + request.getQueryString());
+        model.addAttribute("types", typeService.listForAdmin());
+        model.addAttribute("q", q);
+        model.addAttribute("typeId", typeId);
+        model.addAttribute("state", CakeService.ADMIN_STATES.contains(state) ? state : "ALL");
+        model.addAttribute("sort", CakeService.ADMIN_SORTS.contains(sort) ? sort : "new");
+        result.addTo(model, request, "/admin/cakes", "q", q, "typeId", typeId == null ? null : String.valueOf(typeId),
+                "state", state, "sort", sort);
         return "admin/cakes";
+    }
+
+    /** Quick stock edit from the table. Refuses to overwrite a stock that changed while the page was open. */
+    @PostMapping("/admin/cakes/{id}/stock")
+    public String quickStock(@PathVariable Integer id, @RequestParam Integer stock, @RequestParam Integer stockSeen,
+                             @RequestParam(defaultValue = "") String back, RedirectAttributes redirect) {
+        try {
+            cakeService.setStockIfSeen(id, stock, stockSeen);
+            redirect.addFlashAttribute("message", "Stock updated.");
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:" + safeBack(back);
+    }
+
+    /** One action for all ticked cakes (list, unlist, set a badge). */
+    @PostMapping("/admin/cakes/bulk")
+    public String bulk(@RequestParam(defaultValue = "") String action,
+                       @RequestParam(value = "ids", required = false) List<Integer> ids,
+                       @RequestParam(defaultValue = "") String back, RedirectAttributes redirect) {
+        try {
+            int n = cakeService.bulk(action, ids);
+            redirect.addFlashAttribute("message", n + " cake(s) updated.");
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:" + safeBack(back);
+    }
+
+    /** The page to return to (with the filters the admin had). Only /admin/cakes addresses are accepted. */
+    static String safeBack(String back) {
+        if (back != null && back.startsWith("/admin/cakes") && !back.startsWith("/admin/cakes/") && !back.contains("\r")
+                && !back.contains("\n") && !back.contains("//") && !back.contains("\\")) {
+            return back;
+        }
+        return "/admin/cakes";
     }
 
     @GetMapping("/admin/cakes/new")

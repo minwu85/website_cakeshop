@@ -26,6 +26,25 @@ public interface CakeMapper {
     /** Other listed cakes of the same type, for "you may also like". */
     List<Cake> selectRelated(@Param("typeId") Integer typeId, @Param("excludeId") Integer excludeId, @Param("limit") int limit);
 
+    // ---------- admin product list (1.3.0) ----------
+
+    /** state: ALL | LISTED | UNLISTED | LOW (1-3 left) | SOLDOUT; sort: new | name | priceAsc | priceDesc | stockAsc | stockDesc. */
+    List<Cake> selectAdminPage(@Param("typeId") Integer typeId, @Param("keyword") String keyword,
+                               @Param("state") String state, @Param("sort") String sort,
+                               @Param("offset") int offset, @Param("limit") int limit);
+
+    long countAdmin(@Param("typeId") Integer typeId, @Param("keyword") String keyword, @Param("state") String state);
+
+    /** Counters for the filter tabs: all, listed, unlisted, low, soldout. */
+    java.util.Map<String, Object> adminCounts();
+
+    /** Sets the stock ONLY if it is still the value the admin saw (returns 0 when a sale changed it meanwhile). */
+    int updateStockIfSeen(@Param("cakeId") Integer cakeId, @Param("stock") int stock, @Param("seen") int seen);
+
+    int updateStatusBulk(@Param("ids") List<Integer> ids, @Param("status") int status);
+
+    int updateTagBulk(@Param("ids") List<Integer> ids, @Param("tag") String tag);
+
     Cake selectById(@Param("cakeId") Integer cakeId);
 
     int insert(Cake cake);

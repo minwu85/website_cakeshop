@@ -19,6 +19,36 @@ Entry template / 条目模板:
 
 ---
 
+## 1.3.0 — 2026-12-17 (product management)
+
+### EN
+- **Main changes:** the admin "Products" page is now a real working table:
+  - **State tabs with counters** (All, Listed, Unlisted, Low stock, Sold out), **search** by name or code, **type filter**, **sort** (newest, name, price up/down, stock fewest/most) and **paging** (20 per page).
+  - Each row: picture, name with its badge, code, type, price, **quick stock box** (type a number, press the tick), a "low" / "0" warning, listed state, and View / Edit / Unlist buttons.
+  - **Bulk actions** on ticked rows: list, unlist, set the badge (Bestseller / New / Seasonal) or remove it; a "tick all" box; the page remembers your filters after every action.
+- **Problem 1 (design risk) — a quick stock edit could undo sales.** Same family as the 1.0.0 bug: the admin sees "stock 10", a customer buys 2, the admin saves "12" and the shop thinks 12 while 8 are really left. **Solution:** the update is `UPDATE cake SET stock = ? WHERE cake_id = ? AND stock = <the number the admin saw>`. If a sale changed it meanwhile, 0 rows change and the admin is told "The stock was changed meanwhile ... check the new number and try again". Unit-tested, and the click-through checks it with an old number.
+- **Problem 2 (design risk) — forms cannot be nested in HTML.** The table has one small stock form per row and a bulk form for the ticked rows; wrapping the table in the bulk form would put forms inside a form (the browser silently breaks them). **Solution:** the bulk form is a separate bar above the table and the row tick boxes join it with the HTML5 `form="bulk"` attribute.
+- **Problem 3 (security) — the "return to the same page" address.** After an action the admin returns to the filtered list; the address comes from the browser, so it could be abused to redirect somewhere else. **Solution:** `safeBack()` accepts only addresses inside `/admin/cakes` (not `//host`, not `https://`, no line breaks, not other admin pages). Unit-tested with attack strings and also checked live.
+- **Problem 4 — bulk actions and SQL.** A list of ids in SQL must never be built from text. **Solution:** MyBatis `<foreach>` with `#{id}` placeholders; the actions are a fixed list (`LIST, UNLIST, TAG_...`), an unknown action, an empty selection or more than 100 cakes is refused with a message. Sort order and state of the table are checked against whitelists, so text like `name; DROP TABLE cake` never reaches SQL (tested).
+- **Problem 5 — the click-through script could not send the same field twice** (`ids=3&ids=4`), because a PowerShell hashtable has one value per key. **Solution:** a small `Post-Raw` helper that sends the form body as text.
+- **Problem 6 — testing a package-private method.** `safeBack` is deliberately not public. **Solution:** a tiny helper class in the test folder in the same package.
+- **Verified:** 155 unit tests, 93 click-through checks (filters, search, sorting, quick stock incl. conflict and negative number, bulk unlist/list/badge, empty/unknown/hostile input, 404 for an unlisted cake), and the page was looked at in a real browser. No defect was found by the tests this time; the problems above were designed against before they could happen, as the earlier versions had taught.
+
+### 中文
+- **主要改动：** 后台“商品”页现在是一个真正好用的表格：
+  - **带计数的状态标签**（全部、已上架、已下架、低库存、售罄）、按名称或编号**搜索**、**类型筛选**、**排序**（最新、名称、价格高低、库存多少）和**分页**（每页 20 条）。
+  - 每一行：图片、名称和角标、编号、类型、价格、**快速库存框**（输入数字，点对勾）、“low”/“0”提醒、上架状态，以及 查看 / 编辑 / 下架 按钮。
+  - 对勾选的行进行**批量操作**：上架、下架、设置角标（热卖/新品/当季）或移除角标；有“全选”框；每次操作后页面都会记住你的筛选条件。
+- **问题 1（设计风险）— 快速改库存可能抹掉销量。** 与 1.0.0 的 bug 同类：管理员看到“库存 10”，顾客买了 2 个，管理员保存“12”，商店就以为有 12 个，实际只剩 8 个。**解决：** 更新语句是 `UPDATE cake SET stock = ? WHERE cake_id = ? AND stock = <管理员看到的数字>`。如果期间有销售改变了库存，就不会更新任何行，并提示管理员“库存在此期间被修改……请核对新的数字后重试”。已有单元测试，点击检查也用旧数字验证了。
+- **问题 2（设计风险）— HTML 中表单不能嵌套。** 表格每行有一个小的库存表单，另有一个批量操作表单；如果用批量表单包住整个表格，就成了表单套表单（浏览器会悄悄把它们弄坏）。**解决：** 批量表单是表格上方独立的一条工具栏，每行的勾选框通过 HTML5 的 `form="bulk"` 属性加入它。
+- **问题 3（安全）—“回到原页面”的地址。** 操作之后管理员回到筛选后的列表；这个地址来自浏览器，可能被利用来跳转到别处。**解决：** `safeBack()` 只接受 `/admin/cakes` 内的地址（不接受 `//host`、`https://`、含换行的值、其他后台页面）。已用攻击字符串做单元测试，并在线上验证。
+- **问题 4 — 批量操作与 SQL。** SQL 中的 id 列表绝不能用文本拼接。**解决：** 使用 MyBatis 的 `<foreach>` 和 `#{id}` 占位符；操作是固定列表（`LIST, UNLIST, TAG_...`），未知操作、空选择或超过 100 个蛋糕都会被拒绝并提示。表格的排序和状态用白名单检查，所以 `name; DROP TABLE cake` 这样的文字永远到不了 SQL（已测试）。
+- **问题 5 — 点击检查脚本无法两次发送同一个字段**（`ids=3&ids=4`），因为 PowerShell 哈希表每个键只有一个值。**解决：** 写了一个小的 `Post-Raw` 函数，把表单内容作为文本发送。
+- **问题 6 — 测试包级私有方法。** `safeBack` 故意不是 public。**解决：** 在测试目录同一个包里放一个很小的辅助类。
+- **已验证：** 155 个单元测试，93 项点击检查（筛选、搜索、排序、快速库存包括冲突和负数、批量下架/上架/角标、空的/未知的/恶意的输入、已下架蛋糕返回 404），页面也在真实浏览器里看过。这次测试没有发现缺陷；上面的问题都是在发生之前，按前几个版本的教训提前防范的。
+
+---
+
 ## 1.2.0 — 2026-12-17 (admin dashboard)
 
 ### EN

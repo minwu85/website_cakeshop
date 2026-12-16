@@ -120,6 +120,37 @@ foreach ($p in @(@('/admin/cakes', 'Chocolate Birthday Cake'), @('/admin/cakes/n
     Check-Page $a $p[0] $p[1] "Admin page $($p[0])" | Out-Null
 }
 
+# ---------- admin products (1.3.0): filters, quick stock, bulk ----------
+$pl = Read-Body (Get-Page $a '/admin/cakes?state=ALL')
+Add-Result 'Products page shows state tabs and bulk bar' (($pl -match 'Low stock') -and ($pl -match 'With the ticked cakes')) 'tabs + bulk bar'
+$r = Get-Page $a '/admin/cakes?q=C011'; $b = Read-Body $r
+Add-Result 'Product search by code' (($b -match 'Triple Chocolate Fudge') -and ($b -notmatch 'Salted Caramel Drip')) 'only C011 listed'
+$b = Read-Body (Get-Page $a '/admin/cakes?state=UNLISTED'); Add-Result 'Unlisted filter is empty at first' ($b -match 'No cakes match') 'no unlisted cakes yet'
+$b = Read-Body (Get-Page $a '/admin/cakes?sort=priceDesc'); Add-Result 'Sort by price high to low puts the wedding cake first' ($b.IndexOf('Classic Wedding Tiers') -lt $b.IndexOf('Vanilla Bean Cupcakes')) 'order check'
+$seen = [regex]::Match($pl, 'cakes/9/stock"[\s\S]*?name="stockSeen" value="(\d+)"').Groups[1].Value
+$r = Post-Form $a '/admin/cakes/9/stock' @{ stock = '25'; stockSeen = $seen; back = '/admin/cakes?state=ALL' } '/admin/cakes'
+Add-Result 'Quick stock edit' ((Read-Body $r) -match 'Stock updated') "stock $seen -> 25"
+$r = Post-Form $a '/admin/cakes/9/stock' @{ stock = '30'; stockSeen = $seen; back = '/admin/cakes' } '/admin/cakes'
+Add-Result 'Quick stock edit with an old number is refused' ((Read-Body $r) -match 'changed meanwhile') 'lost-update guard'
+$r = Post-Form $a '/admin/cakes/9/stock' @{ stock = '-5'; stockSeen = '25'; back = '/admin/cakes' } '/admin/cakes'
+Add-Result 'Negative stock is refused' ((Read-Body $r) -match 'Stock must be') 'validation'
+$tok = Csrf (Read-Body (Get-Page $a '/admin/cakes'))
+function Post-Raw($session, $path, $body) { try { return Invoke-WebRequest -UseBasicParsing -Uri ($base + $path) -Method Post -Body $body -ContentType 'application/x-www-form-urlencoded' -WebSession $session -MaximumRedirection 5 } catch { return $_.Exception.Response } }
+$r = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tok&action=UNLIST&ids=3&ids=4&back=/admin/cakes"
+Add-Result 'Bulk unlist two cakes' ((Read-Body $r) -match '2 cake\(s\) updated') 'cakes 3 and 4'
+$r = Get-Page $guest '/cakes/3'; Add-Result 'An unlisted cake is gone from the shop (404)' ((Status $r) -eq 404) "status $(Status $r)"
+$b = Read-Body (Get-Page $a '/admin/cakes?state=UNLISTED'); Add-Result 'Unlisted filter now shows them' (($b -match 'C003') -and ($b -match 'C004')) 'both listed'
+$r = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tok&action=LIST&ids=3&ids=4&back=/admin/cakes"
+Add-Result 'Bulk list them again' ((Read-Body $r) -match '2 cake\(s\) updated') 'back on sale'
+$r = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tok&action=TAG_SEASONAL&ids=5&back=/admin/cakes"
+Add-Result 'Bulk badge' ((Read-Body $r) -match '1 cake\(s\) updated') 'badge set'
+$r = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tok&action=LIST&back=/admin/cakes"
+Add-Result 'Bulk without a selection is refused' ((Read-Body $r) -match 'tick at least one') 'validation'
+$r = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tok&action=EXPLODE&ids=1&back=/admin/cakes"
+Add-Result 'Bulk with an unknown action is refused' ((Read-Body $r) -match 'Please choose what to do') 'validation'
+$r = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tok&action=LIST&ids=1&back=https://evil.example/"
+Add-Result 'Return address cannot leave the product list' ($r.BaseResponse.ResponseUri.AbsoluteUri -like "$base/admin/cakes*") $r.BaseResponse.ResponseUri.AbsoluteUri
+
 # ---------- customer reviews after completion ----------
 $d = Check-Page $c '/cakes/1' 'Post review' 'Review form appears after the order is completed'
 $r = Post-Form $c '/comment/add' @{ cakeId = '1'; rating = '5'; content = 'Lovely cake!' } '/cakes/1'
