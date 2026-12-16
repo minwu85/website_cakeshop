@@ -66,6 +66,10 @@ public class CommentService {
 
     // ---------- admin ----------
 
+    public List<Comment> latest(int limit) {
+        return mapper.selectLatestVisible(limit);
+    }
+
     public List<Comment> listForAdmin() {
         return mapper.selectAllForAdmin();
     }

@@ -43,10 +43,17 @@
         <option value="1" ${cake.status == 1 ? 'selected' : ''}>Listed</option>
         <option value="0" ${cake.status == 0 ? 'selected' : ''}>Unlisted</option>
       </select></div>
+    <div class="col-md-4"><label class="form-label">Badge on the card</label>
+      <select class="form-select" name="tag">
+        <option value="">None</option>
+        <option value="BESTSELLER" ${cake.tag == 'BESTSELLER' ? 'selected' : ''}>Bestseller</option>
+        <option value="NEW" ${cake.tag == 'NEW' ? 'selected' : ''}>New</option>
+        <option value="SEASONAL" ${cake.tag == 'SEASONAL' ? 'selected' : ''}>Seasonal</option>
+      </select></div>
     <div class="col-12"><label class="form-label">Picture (JPG, PNG, GIF or WEBP, max 2 MB)</label>
       <input class="form-control" type="file" name="picture" accept="image/jpeg,image/png,image/gif,image/webp">
-      <c:if test="${isEdit and not empty cake.image}">
-        <img class="mt-2 rounded" style="max-height:120px" src="${pageContext.request.contextPath}/uploads/<c:out value='${cake.image}'/>" alt="">
+      <c:if test="${isEdit and not empty cake.imageUrl}">
+        <img class="mt-2 rounded" style="max-height:120px" src="${pageContext.request.contextPath}${cake.imageUrl}" alt="">
         <div class="form-text">Leave empty to keep the current picture.</div>
       </c:if></div>
   </div>

@@ -40,6 +40,16 @@
     ORDER BY cm.comment_id DESC
   </select>
 
+  <select id="selectLatestVisible" resultType="Comment">
+    SELECT cm.*, u.user_name, c.cake_name
+    FROM comment cm
+      JOIN `user` u ON u.user_id = cm.user_id
+      JOIN cake c   ON c.cake_id = cm.cake_id
+    WHERE cm.status = 1 AND c.status = 1
+    ORDER BY cm.comment_id DESC
+    LIMIT #{limit}
+  </select>
+
   <update id="updateStatus">
     UPDATE comment SET status = #{status} WHERE comment_id = #{commentId}
   </update>

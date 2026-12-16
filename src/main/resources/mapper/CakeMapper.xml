@@ -3,7 +3,9 @@
 <mapper namespace="com.cakeshop.mapper.CakeMapper">
 
   <sql id="baseSelect">
-    SELECT c.*, t.type_name
+    SELECT c.*, t.type_name,
+           (SELECT AVG(r.rating) FROM comment r WHERE r.cake_id = c.cake_id AND r.status = 1) AS avg_rating,
+           (SELECT COUNT(*) FROM comment r WHERE r.cake_id = c.cake_id AND r.status = 1) AS review_count
     FROM cake c LEFT JOIN cake_type t ON c.type_id = t.type_id
   </sql>
 
@@ -20,7 +22,14 @@
   <select id="selectList" resultType="Cake">
     <include refid="baseSelect"/>
     <include refid="listFilter"/>
-    ORDER BY c.cake_id DESC
+    ORDER BY
+    <choose>
+      <when test="sort == 'priceAsc'">c.price ASC, c.cake_id DESC</when>
+      <when test="sort == 'priceDesc'">c.price DESC, c.cake_id DESC</when>
+      <when test="sort == 'name'">c.cake_name ASC</when>
+      <when test="sort == 'rating'">avg_rating IS NULL, avg_rating DESC, c.cake_id DESC</when>
+      <otherwise>c.cake_id DESC</otherwise>
+    </choose>
     <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
   </select>
 
@@ -36,6 +45,20 @@
     LIMIT #{limit}
   </select>
 
+  <select id="selectByTag" resultType="Cake">
+    <include refid="baseSelect"/>
+    WHERE c.status = 1 AND c.tag = #{tag}
+    ORDER BY c.cake_id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="selectRelated" resultType="Cake">
+    <include refid="baseSelect"/>
+    WHERE c.status = 1 AND c.type_id = #{typeId} AND c.cake_id &lt;&gt; #{excludeId}
+    ORDER BY c.cake_id DESC
+    LIMIT #{limit}
+  </select>
+
   <select id="selectById" resultType="Cake">
     <include refid="baseSelect"/>
     WHERE c.cake_id = #{cakeId}
@@ -43,9 +66,9 @@
 
   <insert id="insert" parameterType="Cake" useGeneratedKeys="true" keyProperty="cakeId">
     INSERT INTO cake (cake_code, cake_name, type_id, price, size, ingredients, allergens, description,
-                      make_hours, storage_days, storage_tip, image, stock, status)
+                      make_hours, storage_days, storage_tip, image, stock, status, tag)
     VALUES (#{cakeCode}, #{cakeName}, #{typeId}, #{price}, #{size}, #{ingredients}, #{allergens}, #{description},
-            #{makeHours}, #{storageDays}, #{storageTip}, #{image}, #{stock}, #{status})
+            #{makeHours}, #{storageDays}, #{storageTip}, #{image}, #{stock}, #{status}, #{tag})
   </insert>
 
   <update id="update" parameterType="Cake">
@@ -56,7 +79,7 @@
       <!-- stock: only overwrite it when the admin really changed the number; otherwise keep the current DB value,
            so a price edit cannot undo sales made while the form was open -->
       stock = <choose><when test="stockSeen != null">CASE WHEN #{stock} = #{stockSeen} THEN stock ELSE #{stock} END</when><otherwise>#{stock}</otherwise></choose>,
-      status = #{status}
+      status = #{status}, tag = #{tag}
       <if test="image != null">, image = #{image}</if>
     WHERE cake_id = #{cakeId}
   </update>

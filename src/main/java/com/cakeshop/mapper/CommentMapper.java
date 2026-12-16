@@ -23,5 +23,8 @@ public interface CommentMapper {
 
     List<Comment> selectAllForAdmin();
 
+    /** Newest visible reviews of any cake (home page), with the cake name. */
+    List<Comment> selectLatestVisible(@Param("limit") int limit);
+
     int updateStatus(@Param("commentId") Integer commentId, @Param("status") int status);
 }

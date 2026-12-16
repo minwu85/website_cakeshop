@@ -31,11 +31,17 @@ function Check-Page($session, $path, $needle, $label) {
 
 # ---------- public pages ----------
 $guest = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-$homePage = Check-Page $guest '/' 'New cakes' 'Home page (latest cakes)'
-Check-Page $guest '/cakes' 'Chocolate Birthday Cake' 'Cake list' | Out-Null
+$homePage = Check-Page $guest '/' 'Bestsellers' 'Home page (hero, occasions, bestsellers)'
+Check-Page $guest '/cakes' 'Vanilla Bean Cupcakes' 'Cake list (newest first)' | Out-Null
 Check-Page $guest '/cakes?q=cheese' 'New York Cheesecake' 'Cake search' | Out-Null
 Check-Page $guest '/cakes?typeId=3' 'Strawberry Fresh Cake' 'Filter by type' | Out-Null
 Check-Page $guest '/cakes/1' 'Time to make' 'Cake detail' | Out-Null
+Check-Page $guest '/cakes/1' 'You may also like' 'Cake detail shows related cakes' | Out-Null
+Check-Page $guest '/' 'Shop by occasion' 'Home shows occasion tiles' | Out-Null
+Check-Page $guest '/cakes?sort=priceAsc' '19.00' 'Sort by price low to high' | Out-Null
+Check-Page $guest '/cakes?sort=priceDesc' 'Classic Wedding Tiers' 'Sort by price high to low' | Out-Null
+Check-Page $guest '/cakes?typeId=8' 'Cupcake Party Box' 'Occasion chip Cupcakes' | Out-Null
+Check-Page $guest '/images/cakes/c001.svg' '<svg' 'Demo cake picture is served' | Out-Null
 Check-Page $guest '/knowledge' 'Why cakes need time' 'Knowledge list' | Out-Null
 Check-Page $guest '/blog' 'Meet the team' 'Team page' | Out-Null
 Check-Page $guest '/blog/1' 'A good cake is not rushed' 'Blog post' | Out-Null
@@ -62,6 +68,7 @@ $r = Post-Form $c '/login' @{ userName = $user; password = 'wrong-password' } '/
 Add-Result 'Wrong password is refused' ((Read-Body $r) -match 'Invalid username or password') 'generic message'
 $r = Post-Form $c '/login' @{ userName = $user; password = $pw } '/login'
 Add-Result 'Sign in' ((Read-Body $r) -match [regex]::Escape($user)) 'name shown in the navigation'
+Add-Result 'Redirect after sign-in has no stray query string' ($r.BaseResponse.ResponseUri.Query -notmatch 'cartCount') $r.BaseResponse.ResponseUri.AbsoluteUri
 Check-Page $c '/account' 'Profile' 'My account page' | Out-Null
 $r = Post-Form $c '/account/profile' @{ sex = 'F'; birthday = '1990-05-17'; telephone = '12345678'; email = 'tester@example.com' } '/account'
 Add-Result 'Save profile' ((Read-Body $r) -match 'Profile saved') 'flash message'
@@ -72,6 +79,7 @@ Add-Result 'Add address' ((Read-Body $r) -match 'Address added') 'address book'
 $r = Post-Form $c '/cart/add' @{ cakeId = '1'; quantity = '2' } '/cakes/1'
 Add-Result 'Add to cart' ((Read-Body $r) -match 'Added to your cart') 'flash message'
 $cart = Check-Page $c '/cart' 'Chocolate Birthday Cake' 'Cart page'
+Add-Result 'Cart count badge in the menu' ($cart -match 'cart-count') 'badge next to Cart'
 $conf = Check-Page $c '/order/confirm' '12 Baker Street' 'Confirm page pre-fills the default address'
 $when = (Get-Date).AddDays(3).ToString("yyyy-MM-dd'T'12:00")
 $r = Post-Form $c '/order/submit' @{ method = 'PICKUP'; address = ''; requestedTime = (Get-Date).AddHours(1).ToString("yyyy-MM-dd'T'HH:mm"); remark = '' } '/order/confirm'
@@ -93,8 +101,11 @@ $a = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 $r = Post-Form $a '/admin/login' @{ adminName = 'superadmin'; password = 'not-the-password' } '/admin/login'
 Add-Result 'Admin wrong password refused' ((Read-Body $r) -match 'Invalid username or password') 'admin login'
 $r = Post-Form $a '/admin/login' @{ adminName = 'superadmin'; password = $AdminPw } '/admin/login'
-Add-Result 'Admin sign in' ((Read-Body $r) -match 'Admin dashboard') 'dashboard shown'
+Add-Result 'Admin sign in' ((Read-Body $r) -match 'Welcome back') 'dashboard shown'
 Check-Page $a '/admin/dashboard' 'Pending orders' 'Dashboard' | Out-Null
+Check-Page $a '/admin/dashboard' 'Sales, last 7 days' 'Dashboard has the sales chart' | Out-Null
+Check-Page $a '/admin/dashboard' 'Best sellers' 'Dashboard has best sellers' | Out-Null
+Check-Page $a '/admin/dashboard' 'Running low' 'Dashboard has the low-stock list' | Out-Null
 $ol = Check-Page $a '/admin/orders' $orderNo 'Admin order list shows the new order'
 $od = Check-Page $a "/admin/orders/$orderUrl" 'Payment' 'Admin order detail'
 foreach ($step in 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED') {

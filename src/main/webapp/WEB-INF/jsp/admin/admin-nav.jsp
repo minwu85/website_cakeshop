@@ -1,23 +1,24 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<div class="d-flex flex-wrap gap-3 align-items-center my-3 pb-2 border-bottom">
-  <strong><c:out value="${sessionScope.loginAdmin.adminName}"/></strong>
-  <a href="${pageContext.request.contextPath}/admin/dashboard">Dashboard</a>
-  <a href="${pageContext.request.contextPath}/admin/orders">Orders</a>
-  <a href="${pageContext.request.contextPath}/admin/cakes">Cakes</a>
-  <a href="${pageContext.request.contextPath}/admin/types">Cake types</a>
-  <a href="${pageContext.request.contextPath}/admin/comments">Comments</a>
-  <a href="${pageContext.request.contextPath}/admin/blogs">Blog</a>
-  <a href="${pageContext.request.contextPath}/admin/team">Team</a>
-  <a href="${pageContext.request.contextPath}/admin/users">Customers</a>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<c:set var="p" value="${requestScope['javax.servlet.forward.servlet_path']}"/>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<div class="admin-menu">
+  <span class="who">&#128100; <c:out value="${sessionScope.loginAdmin.adminName}"/></span>
+  <a class="${p == '/admin/dashboard' ? 'active' : ''}" href="${ctx}/admin/dashboard">&#128202; Dashboard</a>
+  <a class="${fn:startsWith(p, '/admin/orders') ? 'active' : ''}" href="${ctx}/admin/orders">&#128230; Orders</a>
+  <a class="${fn:startsWith(p, '/admin/cakes') || fn:startsWith(p, '/admin/types') ? 'active' : ''}" href="${ctx}/admin/cakes">&#127874; Products</a>
+  <a class="${fn:startsWith(p, '/admin/users') ? 'active' : ''}" href="${ctx}/admin/users">&#128101; Customers</a>
+  <a class="${fn:startsWith(p, '/admin/comments') ? 'active' : ''}" href="${ctx}/admin/comments">&#11088; Reviews</a>
+  <a class="${fn:startsWith(p, '/admin/blogs') || fn:startsWith(p, '/admin/team') ? 'active' : ''}" href="${ctx}/admin/blogs">&#128221; Content</a>
   <c:if test="${sessionScope.loginAdmin.superAdmin}">
-    <a href="${pageContext.request.contextPath}/admin/admins">Administrators</a>
-    <a href="${pageContext.request.contextPath}/admin/audit">Audit log</a>
+    <a class="${fn:startsWith(p, '/admin/admins') ? 'active' : ''}" href="${ctx}/admin/admins">&#128736; Staff</a>
+    <a class="${fn:startsWith(p, '/admin/audit') ? 'active' : ''}" href="${ctx}/admin/audit">&#128220; Audit log</a>
   </c:if>
-  <a href="${pageContext.request.contextPath}/admin/password">My password</a>
-  <form class="ms-auto" method="post" action="${pageContext.request.contextPath}/admin/logout">
+  <a class="${p == '/admin/password' ? 'active' : ''}" href="${ctx}/admin/password">&#128273; Password</a>
+  <form class="ms-auto" method="post" action="${ctx}/admin/logout">
     <input type="hidden" name="_csrf" value="${csrfToken}">
-    <button class="btn btn-link p-0" type="submit">Sign out</button>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
   </form>
 </div>
 <c:if test="${not empty message}"><div class="alert alert-mint"><c:out value="${message}"/></div></c:if>

@@ -33,6 +33,12 @@
     DELETE FROM cart_item WHERE cart_id = #{cartId} AND cake_id = #{cakeId}
   </delete>
 
+  <select id="countItems" resultType="long">
+    SELECT COALESCE(SUM(ci.quantity), 0)
+    FROM cart_item ci JOIN cart ct ON ct.cart_id = ci.cart_id
+    WHERE ct.user_id = #{userId}
+  </select>
+
   <delete id="clear">
     DELETE FROM cart_item WHERE cart_id = #{cartId}
   </delete>

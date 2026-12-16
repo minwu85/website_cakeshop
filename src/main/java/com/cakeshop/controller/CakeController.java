@@ -45,14 +45,16 @@ public class CakeController {
     @GetMapping("/cakes")
     public String list(@RequestParam(required = false) Integer typeId,
                        @RequestParam(required = false) String q,
+                       @RequestParam(required = false) String sort,
                        @RequestParam(defaultValue = "1") int page,
                        HttpServletRequest request, Model model) {
-        Page<Cake> result = cakeService.pageForCustomers(typeId, q, page);
+        Page<Cake> result = cakeService.pageForCustomers(typeId, q, sort, page);
         model.addAttribute("cakes", result.getItems());
-        result.addTo(model, request, "/cakes", "typeId", typeId == null ? null : String.valueOf(typeId), "q", q);
+        result.addTo(model, request, "/cakes", "typeId", typeId == null ? null : String.valueOf(typeId), "q", q, "sort", sort);
         model.addAttribute("types", typeService.listActive());
         model.addAttribute("typeId", typeId);
         model.addAttribute("q", q);
+        model.addAttribute("sort", sort == null ? "new" : sort);
         return "cakes/list";
     }
 
@@ -64,6 +66,7 @@ public class CakeController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cake not found");
         }
         model.addAttribute("cake", cake);
+        model.addAttribute("related", cakeService.related(cake, 4));
         model.addAttribute("comments", commentService.forCake(id));
         model.addAttribute("avgRating", commentService.average(id));
         model.addAttribute("commentCount", commentService.count(id));

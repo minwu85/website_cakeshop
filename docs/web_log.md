@@ -19,6 +19,78 @@ Entry template / 条目模板:
 
 ---
 
+## 1.2.0 — 2026-12-17 (admin dashboard)
+
+### EN
+- **Main changes:** the admin area has its own look (dark top bar, "ADMIN" badge, menu with icons and the current page highlighted) and a real **dashboard**: six KPI cards (sales today, orders waiting, revenue, customers + new in 7 days, cakes on sale, low stock), a **sales bar chart for the last 7 days**, order counts per status (each links to the filtered order list), **best sellers**, **latest orders** and a **low-stock list**. The cake form got a "badge" selector (Bestseller / New / Seasonal) and shows the picture of demo cakes too. Menu groups: Dashboard, Orders, Products (cakes + types), Customers, Reviews, Content (blog + team), Staff and Audit log (Super Admin only), Password.
+- **How it is built:** one SQL statement with sub-queries gives all counters (`DashboardMapper.kpis`), three small queries give the chart, the status counts and the best sellers; `DashboardService` turns them into ready-to-draw rows (percent heights). Charts are plain HTML/CSS, no JavaScript library. Cancelled and rejected orders never count as sales.
+- **Problem 1 — all chart bars were full height.** The bar element used the class name `col`, which Bootstrap already defines as `flex: 1 0 0%`; in a column layout it stretched every bar. **Solution:** a name of our own (`barfill`). Found by looking at the page in the browser, not by a test.
+- **Problem 2 — the language button in the dark admin bar was an empty white pill** (white text on white). **Solution:** a dark text colour for that button in the admin theme.
+- **Problem 3 — a number "1 orders today".** **Solution:** wording "Orders today: 1".
+- **Problem 4 — dates from MySQL come in two Java types** (`java.sql.Date`, `LocalDate`) depending on driver settings. **Solution:** `DashboardService` accepts both; a unit test covers both. Days without orders are filled in so the chart always has 7 bars (tested, including "no orders at all" without dividing by zero and a tiny day still getting a visible bar).
+- **Verified:** 147 unit tests; the click-through now has 78 checks (dashboard sections, cart badge, sorting, related cakes, demo pictures); the dashboard was looked at in a real browser.
+
+### 中文
+- **主要改动：** 后台有了自己的外观（深色顶栏、“ADMIN”标记、带图标并高亮当前页的菜单），以及真正的**仪表盘**：六张关键数字卡片（今日销售额、待处理订单、营收、顾客数及 7 天新增、在售蛋糕、低库存）、**最近 7 天销售柱状图**、各状态的订单数（点击进入筛选后的订单列表）、**热卖排行**、**最新订单**和**低库存列表**。蛋糕表单新增“角标”选择（热卖 / 新品 / 当季），并能显示演示蛋糕的图片。菜单分组：仪表盘、订单、商品（蛋糕 + 类型）、顾客、评价、内容（博客 + 团队）、员工和审计日志（仅超级管理员）、密码。
+- **实现方式：** 一条带子查询的 SQL 给出所有计数（`DashboardMapper.kpis`），另外三个小查询分别给出图表、状态计数和热卖；`DashboardService` 把它们整理成可直接绘制的行（百分比高度）。图表是纯 HTML/CSS，没有使用 JavaScript 库。已取消和已拒绝的订单不计入销售。
+- **问题 1 — 图表柱子全都是满高。** 柱子元素用了类名 `col`，而 Bootstrap 已经定义了 `flex: 1 0 0%`；在纵向布局里它把每根柱子都拉满。**解决：** 改用自己的名字（`barfill`）。这是在浏览器里看页面发现的，测试发现不了。
+- **问题 2 — 深色后台顶栏里的语言按钮是一个空白的白色胶囊**（白字配白底）。**解决：** 在后台主题里给该按钮使用深色文字。
+- **问题 3 — “1 orders today”的语法。** **解决：** 改为“Orders today: 1”。
+- **问题 4 — MySQL 的日期在 Java 里有两种类型**（`java.sql.Date`、`LocalDate`，取决于驱动设置）。**解决：** `DashboardService` 两种都接受，并有单元测试。没有订单的日期会被补齐，因此图表总是 7 根柱子（已测试，包括“完全没有订单”时不除以零，以及金额很小的一天仍有可见的柱子）。
+- **已验证：** 147 个单元测试；点击检查现在有 78 项（仪表盘各部分、购物车角标、排序、相关蛋糕、演示图片）；仪表盘已在真实浏览器里查看。
+
+---
+
+## 1.1.0 — 2026-12-17 (storefront redesign, 18 demo cakes)
+
+### EN
+- **Why:** the first pages worked but looked plain. Research on bakery sites (Webflow, HubSpot, Hostinger, KrishaWeb design guides; Typeform / Jotform / Paperform cake-order templates) pointed to: a photo-led hero, shopping by **occasion**, short consistent product cards, social proof, a guided "customise and order" path and a simple ordering flow. The numbers in those articles are vendor claims and were not verified; only the ideas were used. Plan for everything up to 2.0.0: [ROADMAP_2.0.md](ROADMAP_2.0.md).
+- **Main changes:**
+  - **New design system** (`css/style.css`): cream paper background, strawberry-pink call-to-action, cocoa text, pastel tiles per occasion, Playfair Display headings, round shapes, soft shadows, hover lift and picture zoom, scroll fade-in (respects "reduce motion"), sticky blurred menu, big dark footer.
+  - **Home page:** hero with a large cake picture and floating badges, **occasion tiles** (emoji per type), **Bestsellers**, "How ordering works" in 3 steps, **New arrivals**, call-to-action band, **Seasonal specials**, "Why people love our cakes", and the newest **real** customer reviews (shown only when they exist - no invented reviews).
+  - **Cake list:** page banner, occasion **filter chips**, search box, **sort** (newest, top rated, price low/high, name), cards with picture, badge (Bestseller / New / Seasonal / Sold out), type, rating, making time, price and a round **quick-add "+" button**; the whole card is clickable.
+  - **Cake page:** big picture, badge, rating, price, fact boxes (size, time to make, keeps for, availability), quantity stepper, fold-out ingredients / allergens / storage, **"You may also like"**, breadcrumb.
+  - **Menu:** active page highlighted, **cart count badge**, account name, language pill, mobile menu.
+  - **18 demo cakes in 8 occasions** (`sql/demo-cakes.sql`) with **original SVG pictures** drawn by `tools/make-cake-art.js` (Node.js): birthday, chocolate, fruit, cheesecake, wedding, celebration, seasonal and cupcakes. New column `cake.tag` (badge) and `sql/migrations/1.1.0.sql`. `run-site.ps1` loads the demo cakes automatically.
+  - Texts: about 75 new keys, English and 中文 (292 in total, checked for equality by a test).
+- **Problem 1 — pictures for the demo cakes.** Stock photos have licences and web links can disappear. **Solution:** the artwork is generated by a script (`tools/make-cake-art.js`: layers, drips, toppings such as strawberries, candles, roses, lemons, pearls, cupcakes, with a seeded random generator so the files are stable). It is original, small (2-8 KB each), sharp at any size and easy to change. `Cake.getImageUrl()` serves uploaded pictures (UUID names) from `/uploads` and demo art from `/images/cakes`. Real photos can be uploaded by the admin at any time.
+- **Problem 2 — every redirect got `?cartCount=0` appended** (seen in the browser address bar after signing in). The cart count is added to the model of every page with `@ControllerAdvice`; Spring appends simple model values to `redirect:` addresses. **Solution:** `<mvc:annotation-driven ignore-default-model-on-redirect="true"/>`; flash messages still work. Added a click-through check that the address after sign-in has no stray query string.
+- **Problem 3 — the page can be wider than the screen** (horizontal scrollbar) because the full-width hero uses `100vw`, which includes the scrollbar. **Solution:** `overflow-x: hidden` on the body.
+- **Problem 4 — the menu does not know which page it is on after a forward.** Spring MVC forwards to the JSP, so `servletPath` becomes `/WEB-INF/jsp/...`. **Solution:** the header reads the original address from `javax.servlet.forward.servlet_path`; it is used to highlight the menu, to switch the admin theme on, and to choose the footer.
+- **Problem 5 — occasion tiles broke into 6 + 2.** **Solution:** 4 columns (2 on phones), so 8 occasions form two even rows.
+- **Problem 6 — the cakes looked small in their pictures and the cupcakes tiny.** **Solution:** the SVG view box was cropped closer (`viewBox="60 78 480 384"`) and cupcakes are drawn 30 % larger.
+- **Problem 7 — browsers kept the old stylesheet.** **Solution:** the CSS/JS links carry a version (`?v=1.2.0`) that changes with each release.
+- **Problem 8 — 18 cakes no longer fit on one page** (12 per page), so the click-through that searched for the first demo cake on page 1 failed. **Solution:** the check now looks for the newest cake; sort order and filters got their own checks.
+- **Problem 9 — a template mistake caught at once:** `footer.jsp` used the `c:` tag before declaring it. **Solution:** the `taglib` lines come first.
+- **Problem 10 — a mobile screenshot looked cut off.** Measuring the page with JavaScript showed the layout is exactly 375 px wide with nothing overflowing; the screenshot tool, not the page, was cropping. No change needed (noted so nobody chases it again).
+- **Problem 11 — a leftover test MySQL blocked the port** on the next start. **Solution:** `run-site.ps1 -Stop` finds it by its data folder and stops it.
+- **Verified:** looked at the home page, list and cake page in a real browser (English, 中文, phone size) and ran the click-through.
+
+### 中文
+- **为什么：** 最初的页面能用但很普通。对烘焙网站的调研（Webflow、HubSpot、Hostinger、KrishaWeb 的设计指南；Typeform / Jotform / Paperform 的蛋糕订单模板）指向：以图片为主的首屏、按**场合**选购、简短统一的商品卡片、社会认同（评价）、引导式的“定制下单”流程和简单的下单流程。文章里的数字是厂商的说法，未经核实，只采用其思路。到 2.0.0 的整体计划见 [ROADMAP_2.0.md](ROADMAP_2.0.md)。
+- **主要改动：**
+  - **全新的设计体系**（`css/style.css`）：奶油色背景、草莓粉色的行动按钮、可可色文字、每个场合一种柔和色块、Playfair Display 标题、圆角、柔和阴影、悬停上浮和图片放大、滚动淡入（遵守“减少动态效果”设置）、带模糊效果的吸顶菜单、深色的大页脚。
+  - **首页：** 带大蛋糕图片和浮动标签的首屏、**场合入口**（每种类型一个表情符号）、**热卖**、三步“如何下单”、**新品上架**、行动号召横幅、**当季特供**、“为什么大家喜欢我们的蛋糕”，以及最新的**真实**顾客评价（有才显示——不编造评价）。
+  - **蛋糕列表：** 页面横幅、按场合的**筛选标签**、搜索框、**排序**（最新、好评、价格高低、名称）、带图片/角标（热卖/新品/当季/售罄）/类型/评分/制作时间/价格的卡片，以及圆形的**快速加入按钮“+”**；整张卡片都可点击。
+  - **蛋糕详情页：** 大图、角标、评分、价格、信息方块（尺寸、制作时间、保存时间、库存）、数量加减器、可展开的配料/过敏原/保存方法、**“你可能还喜欢”**、面包屑。
+  - **菜单：** 高亮当前页、**购物车数量角标**、账户名、语言按钮、手机菜单。
+  - **8 个场合共 18 款演示蛋糕**（`sql/demo-cakes.sql`），**原创 SVG 图片**由 `tools/make-cake-art.js`（Node.js）绘制：生日、巧克力、水果、芝士、婚礼、庆典、当季和纸杯蛋糕。新增列 `cake.tag`（角标）和 `sql/migrations/1.1.0.sql`。`run-site.ps1` 会自动导入演示蛋糕。
+  - 文字：新增约 75 个键，中英文（共 292 个，由测试检查两边一致）。
+- **问题 1 — 演示蛋糕的图片。** 图库照片有版权，网络链接也可能失效。**解决：** 用脚本生成图片（`tools/make-cake-art.js`：蛋糕层、淋面、各种装饰如草莓、蜡烛、玫瑰、柠檬、珍珠糖、纸杯蛋糕，使用带种子的随机数，所以文件稳定）。图片原创、很小（每张 2-8 KB）、任何尺寸都清晰、也容易修改。`Cake.getImageUrl()` 把上传的图片（UUID 文件名）放在 `/uploads`，演示图放在 `/images/cakes`。管理员随时可以上传真实照片。
+- **问题 2 — 每次重定向后地址都被加上 `?cartCount=0`**（登录后在浏览器地址栏看到）。购物车数量通过 `@ControllerAdvice` 放进每个页面的 model，而 Spring 会把简单的 model 值追加到 `redirect:` 地址上。**解决：** `<mvc:annotation-driven ignore-default-model-on-redirect="true"/>`；flash 提示仍然有效。并在点击检查中加入“登录后地址没有多余查询参数”的检查。
+- **问题 3 — 页面可能比屏幕宽**（出现横向滚动条），因为全宽的首屏使用了包含滚动条的 `100vw`。**解决：** 给 body 加 `overflow-x: hidden`。
+- **问题 4 — 转发之后菜单不知道当前页面是哪一个。** Spring MVC 转发到 JSP，`servletPath` 变成 `/WEB-INF/jsp/...`。**解决：** 页头读取 `javax.servlet.forward.servlet_path` 中的原始地址，用来高亮菜单、切换后台主题、选择页脚。
+- **问题 5 — 场合入口排成 6 + 2。** **解决：** 改为 4 列（手机 2 列），8 个场合正好两行。
+- **问题 6 — 蛋糕在图片里显得小，纸杯蛋糕更小。** **解决：** SVG 的 viewBox 裁得更近（`viewBox="60 78 480 384"`），纸杯蛋糕放大 30%。
+- **问题 7 — 浏览器一直使用旧样式表。** **解决：** CSS/JS 链接带版本号（`?v=1.2.0`），每次发布更新。
+- **问题 8 — 18 款蛋糕一页放不下**（每页 12 款），原来在第 1 页搜索第一款演示蛋糕的点击检查失败了。**解决：** 检查改为查找最新的蛋糕；排序和筛选各增加了检查。
+- **问题 9 — 立刻发现的模板错误：** `footer.jsp` 在声明 `c:` 标签之前就使用了它。**解决：** 把 `taglib` 行放在最前面。
+- **问题 10 — 手机截图看起来被截断。** 用 JavaScript 测量后发现布局正好是 375 px 宽，没有任何内容溢出；是截图工具在裁剪，不是页面的问题。无需修改（记录在此，以免有人再去查）。
+- **问题 11 — 遗留的测试 MySQL 占用了端口**，下次启动失败。**解决：** `run-site.ps1 -Stop` 通过数据目录找到它并停止。
+- **已验证：** 在真实浏览器里查看了首页、列表页和蛋糕页（英文、中文、手机尺寸），并运行了点击检查。
+
+---
+
 ## 1.0.1 — 2026-12-17 (run the website with one command; friendly error pages)
 
 ### EN

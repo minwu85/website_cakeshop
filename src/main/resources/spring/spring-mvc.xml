@@ -11,7 +11,9 @@
     <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
   </context:component-scan>
 
-  <mvc:annotation-driven/>
+  <!-- ignore-default-model-on-redirect: values added to the model for every page (like the cart count) must not be
+       appended to the address when a controller answers "redirect:/..." - flash attributes still work -->
+  <mvc:annotation-driven ignore-default-model-on-redirect="true"/>
   <mvc:default-servlet-handler/>
 
   <!-- i18n: texts in i18n/messages*.properties, language remembered in the "lang" cookie -->

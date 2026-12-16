@@ -10,7 +10,8 @@ public interface CakeMapper {
                           @Param("keyword") String keyword,
                           @Param("listedOnly") boolean listedOnly,
                           @Param("offset") int offset,
-                          @Param("limit") Integer limit);
+                          @Param("limit") Integer limit,
+                          @Param("sort") String sort);
 
     /** Same filters as selectList, for the page count. */
     long countList(@Param("typeId") Integer typeId,
@@ -18,6 +19,12 @@ public interface CakeMapper {
                    @Param("listedOnly") boolean listedOnly);
 
     List<Cake> selectLatest(@Param("limit") int limit);
+
+    /** Listed cakes with this badge (BESTSELLER, NEW, SEASONAL), newest first. */
+    List<Cake> selectByTag(@Param("tag") String tag, @Param("limit") int limit);
+
+    /** Other listed cakes of the same type, for "you may also like". */
+    List<Cake> selectRelated(@Param("typeId") Integer typeId, @Param("excludeId") Integer excludeId, @Param("limit") int limit);
 
     Cake selectById(@Param("cakeId") Integer cakeId);
 

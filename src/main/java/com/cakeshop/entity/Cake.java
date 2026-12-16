@@ -21,12 +21,35 @@ public class Cake {
     private Integer stock;
     private Integer stockSeen; // stock value shown in the admin form; lets the update keep sales made meanwhile
     private Integer status; // 1 = listed in the shop, 0 = unlisted (hidden from customers)
+    private String tag;      // BESTSELLER | NEW | SEASONAL | null: shown as a badge
+    private Double avgRating;   // read-only, from the reviews (null = no review yet)
+    private Long reviewCount;   // read-only
     private Date createTime;
 
     /** A listed cake can be bought only while there is stock. */
     public boolean isAvailable() {
         return status != null && status == 1 && stock != null && stock > 0;
     }
+
+    /** Path of the picture below the context path. Uploaded files (UUID names) live in /uploads, demo art in /images/cakes. */
+    public String getImageUrl() {
+        if (image == null || image.isEmpty()) {
+            return null;
+        }
+        return image.matches("^[0-9a-f-]{36}\\.(jpg|png|gif|webp)$") ? "/uploads/" + image : "/images/cakes/" + image;
+    }
+
+    /** Rating rounded to one decimal, e.g. 4.5 (0 when there is no review). */
+    public double getRatingRounded() { return avgRating == null ? 0 : Math.round(avgRating * 10) / 10.0; }
+
+    public boolean isHasReviews() { return reviewCount != null && reviewCount > 0; }
+
+    public String getTag() { return tag; }
+    public void setTag(String tag) { this.tag = tag; }
+    public Double getAvgRating() { return avgRating; }
+    public void setAvgRating(Double avgRating) { this.avgRating = avgRating; }
+    public Long getReviewCount() { return reviewCount; }
+    public void setReviewCount(Long reviewCount) { this.reviewCount = reviewCount; }
 
     public Integer getCakeId() { return cakeId; }
     public void setCakeId(Integer cakeId) { this.cakeId = cakeId; }

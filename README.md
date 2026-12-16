@@ -5,13 +5,14 @@ It is a learning project: customers browse and order cakes, administrators run t
 
 > 中文说明在本文件后半部分 / Chinese version below: [中文](#中文说明)
 
-**Current version:** 1.0.1 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
+**Current version:** 1.2.0 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
 
 ---
 
 ## What it does
 
 **Customers**
+- A colourful storefront: photo-led home page, shop **by occasion**, bestsellers and new arrivals, filter chips, sorting, quick-add buttons, related cakes. 18 demo cakes with original artwork.
 - Browse cakes (filter by type, search by name or code, paged) and read cake details: ingredients, allergens, time to make, how long it keeps, storage tips, reviews.
 - Register, sign in, edit the profile, change the password, keep an address book.
 - Cart, confirm order (pick-up or delivery, date and time that respects the cake's making time), demo payment, order history, cancel while the order is still pending.
@@ -20,6 +21,7 @@ It is a learning project: customers browse and order cakes, administrators run t
 - Use the site in **English or 中文**; get e-mail updates about their order (optional, off by default).
 
 **Administrators**
+- A **dashboard**: sales today, orders waiting, revenue, customers, low stock, 7-day sales chart, best sellers, latest orders.
 - Orders: accept / reject / prepare / ready / complete, mark cash payments.
 - Cakes, cake types (with picture upload), comments (hide), blog and knowledge posts, team members.
 - Customers: search, disable / enable (a disabled customer is signed out at once).
@@ -117,6 +119,10 @@ Exact commands for this machine (paths, PowerShell syntax): [docs/BUILD_AND_RUN.
 | 0.8 | Profile, password, address book |
 | 0.9 | Audit log, order e-mails, wiring test |
 | 1.0 | Verified on real MySQL and Tomcat 9; the bugs those checks found are fixed |
+| 1.1 | New storefront design, 18 demo cakes with SVG artwork |
+| 1.2 | Admin dashboard |
+
+The plan up to 2.0.0 (custom cake orders, staff roles, messages, favourites, coupons...) is in [docs/ROADMAP_2.0.md](docs/ROADMAP_2.0.md).
 
 ## Status
 
@@ -138,11 +144,12 @@ MIT, see [LICENSE](LICENSE).
 
 **蛋糕店**是一个用 **Java + MySQL** 和经典 **SSM**（Spring、Spring MVC、MyBatis）加 JSP 页面编写的在线蛋糕店。这是一个学习项目：顾客浏览并订购蛋糕，管理员经营店铺，每个版本都有文档记录。
 
-**当前版本：** 1.0.1 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
+**当前版本：** 1.2.0 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
 
 ## 功能
 
 **顾客**
+- 色彩丰富的店面：以图片为主的首页、**按场合**选购、热卖与新品、筛选标签、排序、快速加入按钮、相关蛋糕。18 款带原创插画的演示蛋糕。
 - 浏览蛋糕（按类型筛选、按名称或编号搜索、分页），查看详情：配料、过敏原、制作时间、保存时间、保存方法、评价。
 - 注册、登录、编辑资料、修改密码、管理地址簿。
 - 购物车、确认订单（自取或配送，所选时间要满足蛋糕的制作时间）、演示支付、订单历史、待处理时可取消。
@@ -151,6 +158,7 @@ MIT, see [LICENSE](LICENSE).
 - 网站支持**中文和英文**；可收到订单进度邮件（可选，默认关闭）。
 
 **管理员**
+- **仪表盘**：今日销售额、待处理订单、营收、顾客数、低库存、7 天销售图、热卖排行、最新订单。
 - 订单：接单、拒绝、制作中、已备好、完成，记录现金付款。
 - 蛋糕、蛋糕类型（含图片上传）、评论（可隐藏）、博客和知识文章、团队成员。
 - 顾客：搜索、停用/启用（被停用的顾客会立即退出登录）。

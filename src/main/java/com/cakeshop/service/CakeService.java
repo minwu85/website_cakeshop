@@ -32,16 +32,30 @@ public class CakeService {
 
     public static final int PAGE_SIZE = 12;
 
-    public Page<Cake> pageForCustomers(Integer typeId, String keyword, int requestedPage) {
+    public static final List<String> SORTS = java.util.Arrays.asList("new", "priceAsc", "priceDesc", "rating", "name");
+    public static final List<String> TAGS = java.util.Arrays.asList("BESTSELLER", "NEW", "SEASONAL");
+
+    public Page<Cake> pageForCustomers(Integer typeId, String keyword, String sort, int requestedPage) {
         String kw = blankToNull(keyword);
+        String order = SORTS.contains(sort) ? sort : "new";
         long total = cakeMapper.countList(typeId, kw, true);
         int pageNo = Page.clamp(requestedPage, total, PAGE_SIZE);
-        List<Cake> items = cakeMapper.selectList(typeId, kw, true, Page.offset(pageNo, PAGE_SIZE), PAGE_SIZE);
+        List<Cake> items = cakeMapper.selectList(typeId, kw, true, Page.offset(pageNo, PAGE_SIZE), PAGE_SIZE, order);
         return new Page<>(items, pageNo, PAGE_SIZE, total);
     }
 
     public List<Cake> latest(int limit) {
         return cakeMapper.selectLatest(limit);
+    }
+
+    /** Cakes with a badge (BESTSELLER, NEW or SEASONAL) for the home page rows. */
+    public List<Cake> withTag(String tag, int limit) {
+        return cakeMapper.selectByTag(tag, limit);
+    }
+
+    public List<Cake> related(Cake cake, int limit) {
+        return cake.getTypeId() == null ? java.util.Collections.<Cake>emptyList()
+                : cakeMapper.selectRelated(cake.getTypeId(), cake.getCakeId(), limit);
     }
 
     /** Returns a listed cake, or null when it does not exist or is unlisted. */
@@ -53,7 +67,7 @@ public class CakeService {
     // ---------- admin side ----------
 
     public List<Cake> listForAdmin() {
-        return cakeMapper.selectList(null, null, false, 0, null); // no limit: the admin sees every cake
+        return cakeMapper.selectList(null, null, false, 0, null, "new"); // no limit: the admin sees every cake
     }
 
     public Cake findForAdmin(Integer id) {
@@ -131,6 +145,10 @@ public class CakeService {
         range(c.getStock(), 0, 100000, "Stock must be 0-100000.");
         if (c.getStatus() == null || (c.getStatus() != 0 && c.getStatus() != 1)) {
             throw new BusinessException("Status must be listed or unlisted.");
+        }
+        c.setTag(blankToNull(trim(c.getTag())));
+        if (c.getTag() != null && !TAGS.contains(c.getTag())) {
+            throw new BusinessException("Badge must be Bestseller, New, Seasonal or empty.");
         }
         maxLen(c.getSize(), 50, "Size");
         maxLen(c.getIngredients(), 2000, "Ingredients");

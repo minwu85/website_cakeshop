@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.DashboardMapper">
+
+  <select id="kpis" resultType="map">
+    SELECT
+      (SELECT COALESCE(SUM(total_price), 0) FROM orders
+        WHERE DATE(create_time) = CURDATE() AND order_status NOT IN ('CANCELLED', 'REJECTED'))   AS salesToday,
+      (SELECT COUNT(*) FROM orders
+        WHERE DATE(create_time) = CURDATE() AND order_status NOT IN ('CANCELLED', 'REJECTED'))   AS ordersToday,
+      (SELECT COUNT(*) FROM orders WHERE order_status = 'PENDING')                              AS pending,
+      (SELECT COALESCE(SUM(total_price), 0) FROM orders WHERE order_status = 'COMPLETED')       AS revenueTotal,
+      (SELECT COUNT(*) FROM `user`)                                                             AS customers,
+      (SELECT COUNT(*) FROM `user` WHERE create_time >= CURDATE() - INTERVAL 6 DAY)             AS newCustomers7d,
+      (SELECT COUNT(*) FROM cake WHERE status = 1)                                              AS products,
+      (SELECT COUNT(*) FROM cake WHERE status = 1 AND stock &lt;= 3)                            AS lowStock
+  </select>
+
+  <select id="salesByDay" resultType="map">
+    SELECT DATE(create_time) AS day, COUNT(*) AS orders, COALESCE(SUM(total_price), 0) AS sales
+    FROM orders
+    WHERE create_time >= CURDATE() - INTERVAL 6 DAY AND order_status NOT IN ('CANCELLED', 'REJECTED')
+    GROUP BY DATE(create_time)
+    ORDER BY day
+  </select>
+
+  <select id="statusCounts" resultType="map">
+    SELECT order_status AS status, COUNT(*) AS cnt FROM orders GROUP BY order_status
+  </select>
+
+  <select id="topProducts" resultType="map">
+    SELECT oi.cake_id AS cakeId, MAX(oi.cake_name) AS name, SUM(oi.quantity) AS qty
+    FROM order_item oi JOIN orders o ON o.order_id = oi.order_id
+    WHERE o.order_status NOT IN ('CANCELLED', 'REJECTED')
+    GROUP BY oi.cake_id
+    ORDER BY qty DESC, name
+    LIMIT #{limit}
+  </select>
+
+  <select id="lowStock" resultType="Cake">
+    SELECT c.*, t.type_name FROM cake c LEFT JOIN cake_type t ON t.type_id = c.type_id
+    WHERE c.status = 1 AND c.stock &lt;= #{threshold}
+    ORDER BY c.stock, c.cake_name
+    LIMIT #{limit}
+  </select>
+</mapper>

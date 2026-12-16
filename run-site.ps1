@@ -156,8 +156,10 @@ if ($UseMyMySQL) {
         $c = @('--no-defaults', '-h', '127.0.0.1', '-P', "$demoPort", '-u', 'root', '--default-character-set=utf8mb4')
         $schema = ($root -replace '\\', '/') + '/sql/schema.sql'
         $seed = ($root -replace '\\', '/') + '/sql/seed.sql'
+        $demoCakes = ($root -replace '\\', '/') + '/sql/demo-cakes.sql'
         Invoke-Native { & $mysqlCli @c -e "source $schema" }; if ($LASTEXITCODE -ne 0) { Fail 'Loading sql\schema.sql failed.' }
         Invoke-Native { & $mysqlCli @c -e "source $seed" }; if ($LASTEXITCODE -ne 0) { Fail 'Loading sql\seed.sql failed.' }
+        Invoke-Native { & $mysqlCli @c -e "source $demoCakes" }; if ($LASTEXITCODE -ne 0) { Fail 'Loading sql\demo-cakes.sql failed.' }
         $pw = 'ck-' + [guid]::NewGuid().ToString('N').Substring(0, 16)
         Invoke-Native { & $mysqlCli @c -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$pw';" }; if ($LASTEXITCODE -ne 0) { Fail 'Could not set the demo password.' }
         Set-Content -Path $pwFile -Value $pw -NoNewline -Encoding ascii

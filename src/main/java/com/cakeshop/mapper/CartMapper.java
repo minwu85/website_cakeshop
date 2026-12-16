@@ -22,4 +22,7 @@ public interface CartMapper {
     int removeItem(@Param("cartId") Integer cartId, @Param("cakeId") Integer cakeId);
 
     int clear(@Param("cartId") Integer cartId);
+
+    /** Number of cakes in the cart (sum of quantities) for the menu badge. */
+    long countItems(@Param("userId") Integer userId);
 }

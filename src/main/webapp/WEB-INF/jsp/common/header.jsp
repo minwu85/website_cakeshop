@@ -1,54 +1,68 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%-- After a forward the original URL is in the "forward" attribute; that is how pages know where they are. --%>
+<c:set var="reqPath" value="${requestScope['javax.servlet.forward.servlet_path']}"/>
+<c:set var="isAdminArea" value="${fn:startsWith(reqPath, '/admin')}"/>
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale.language}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e8567a">
   <title><c:choose><c:when test="${not empty param.titleKey}"><spring:message code="${param.titleKey}" text="Cake Shop"/></c:when><c:otherwise><c:out value="${param.title}" default="Cake Shop"/></c:otherwise></c:choose> - Cake Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Playfair+Display:wght@600&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
-  <link href="${pageContext.request.contextPath}/css/style.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+  <link href="${pageContext.request.contextPath}/css/style.css?v=1.2.0" rel="stylesheet">
 </head>
-<body>
-<nav class="navbar navbar-expand-lg">
+<body class="${isAdminArea ? 'admin' : ''}">
+<nav class="navbar navbar-expand-lg site-nav">
   <div class="container">
-    <a class="brand" href="${pageContext.request.contextPath}/">Cake Shop</a>
+    <a class="brand" href="${pageContext.request.contextPath}/"><span class="logo">&#129473;</span> Cake Shop
+      <c:if test="${isAdminArea}"><span class="badge bg-light text-dark ms-1" style="font-size:.6rem">ADMIN</span></c:if></a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
             aria-controls="mainNav" aria-expanded="false" aria-label="<spring:message code='nav.menu'/>">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="mainNav">
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/"><spring:message code="nav.home"/></a></li>
-        <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cakes"><spring:message code="nav.cakes"/></a></li>
-        <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/knowledge"><spring:message code="nav.knowledge"/></a></li>
-        <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/blog"><spring:message code="nav.team"/></a></li>
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
         <c:choose>
-          <c:when test="${not empty sessionScope.loginUser}">
-            <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/cart"><spring:message code="nav.cart"/></a></li>
-            <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/order/list"><spring:message code="nav.orders"/></a></li>
-            <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/account">
-              <c:out value="${sessionScope.loginUser.userName}"/></a></li>
-            <li class="nav-item">
-              <form method="post" action="${pageContext.request.contextPath}/logout">
-                <input type="hidden" name="_csrf" value="${csrfToken}">
-                <button class="btn btn-link nav-link" type="submit"><spring:message code="nav.signout"/></button>
-              </form></li>
+          <c:when test="${isAdminArea}">
+            <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/"><spring:message code="nav.viewShop"/></a></li>
           </c:when>
           <c:otherwise>
-            <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/login"><spring:message code="nav.signin"/></a></li>
-            <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/register"><spring:message code="nav.register"/></a></li>
+            <li class="nav-item"><a class="nav-link ${reqPath == '/' ? 'active' : ''}" href="${pageContext.request.contextPath}/"><spring:message code="nav.home"/></a></li>
+            <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/cakes') ? 'active' : ''}" href="${pageContext.request.contextPath}/cakes"><spring:message code="nav.cakes"/></a></li>
+            <li class="nav-item"><a class="nav-link ${reqPath == '/knowledge' ? 'active' : ''}" href="${pageContext.request.contextPath}/knowledge"><spring:message code="nav.knowledge"/></a></li>
+            <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/blog') ? 'active' : ''}" href="${pageContext.request.contextPath}/blog"><spring:message code="nav.team"/></a></li>
+            <c:choose>
+              <c:when test="${not empty sessionScope.loginUser}">
+                <li class="nav-item"><a class="nav-link cart-pill ${fn:startsWith(reqPath, '/cart') ? 'active' : ''}" href="${pageContext.request.contextPath}/cart">
+                  <spring:message code="nav.cart"/> <c:if test="${cartCount > 0}"><span class="cart-count"><c:out value="${cartCount}"/></span></c:if></a></li>
+                <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/order') ? 'active' : ''}" href="${pageContext.request.contextPath}/order/list"><spring:message code="nav.orders"/></a></li>
+                <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/account') ? 'active' : ''}" href="${pageContext.request.contextPath}/account">&#128100; <c:out value="${sessionScope.loginUser.userName}"/></a></li>
+                <li class="nav-item">
+                  <form method="post" action="${pageContext.request.contextPath}/logout">
+                    <input type="hidden" name="_csrf" value="${csrfToken}">
+                    <button class="btn btn-link nav-link" type="submit"><spring:message code="nav.signout"/></button>
+                  </form></li>
+              </c:when>
+              <c:otherwise>
+                <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/login"><spring:message code="nav.signin"/></a></li>
+                <li class="nav-item ms-lg-1"><a class="btn btn-berry btn-sm" href="${pageContext.request.contextPath}/register"><spring:message code="nav.register"/></a></li>
+              </c:otherwise>
+            </c:choose>
           </c:otherwise>
         </c:choose>
-        <li class="nav-item">
+        <li class="nav-item ms-lg-2">
           <c:choose>
             <c:when test="${pageContext.response.locale.language == 'zh'}">
-              <a class="nav-link" href="?lang=en" onclick="return setLang('en')">English</a>
+              <a class="nav-link lang-pill" href="?lang=en" onclick="return setLang('en')">EN</a>
             </c:when>
             <c:otherwise>
-              <a class="nav-link" href="?lang=zh" onclick="return setLang('zh')">中文</a>
+              <a class="nav-link lang-pill" href="?lang=zh" onclick="return setLang('zh')">&#20013;&#25991;</a>
             </c:otherwise>
           </c:choose>
         </li>

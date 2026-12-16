@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 78 480 384" role="img" aria-label="Mango Passion Mousse">
+<title>Mango Passion Mousse</title>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset="1" stop-color="#ffe99a"/></linearGradient>
+  <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect width="600" height="480" fill="url(#bg)"/>
+<circle cx="300" cy="235" r="205" fill="#fff" opacity=".38"/>
+<circle cx="92" cy="92" r="46" fill="#fff" opacity=".22"/><circle cx="520" cy="130" r="30" fill="#fff" opacity=".28"/><circle cx="505" cy="395" r="54" fill="#fff" opacity=".18"/>
+<ellipse cx="300" cy="402" rx="215" ry="22" fill="#000" opacity=".16" filter="url(#blur)"/>
+<ellipse cx="300" cy="386" rx="226" ry="32" fill="#ffffff"/>
+<ellipse cx="300" cy="383" rx="192" ry="24" fill="#f4ece3"/>
+<ellipse cx="300" cy="360" rx="145" ry="29" fill="#e0b96b"/><rect x="155" y="302" width="290" height="58" fill="#ffd27a"/><rect x="155" y="302" width="34.8" height="58" fill="#fff" opacity=".10"/><ellipse cx="300" cy="302" rx="145" ry="29" fill="#ffda92"/><rect x="155" y="298" width="290" height="8" fill="#ff9f1c"/><ellipse cx="300" cy="302" rx="145" ry="29" fill="#e0ac51"/><rect x="155" y="244" width="290" height="58" fill="#ffc45c"/><rect x="155" y="244" width="34.8" height="58" fill="#fff" opacity=".10"/><ellipse cx="300" cy="244" rx="145" ry="29" fill="#fff0c8"/><path d="M155 244 L160.8 244 L160.8 292.4 Q173.1 310.4 185.5 292.4 L185.5 244 L197.1 244 L197.1 287.5 Q209.4 305.5 221.7 287.5 L221.7 244 L233.3 244 L233.3 276.2 Q245.6 294.2 258 276.2 L258 244 L269.6 244 L269.6 261.3 Q281.9 279.3 294.2 261.3 L294.2 244 L305.8 244 L305.8 271.8 Q318.1 289.8 330.5 271.8 L330.5 244 L342.1 244 L342.1 281.9 Q354.4 299.9 366.7 281.9 L366.7 244 L378.3 244 L378.3 276 Q390.6 294 403 276 L403 244 L414.6 244 L414.6 286.3 Q426.9 304.3 439.2 286.3 L439.2 244 L445 238 L155 238Z" fill="#ff9f1c"/><ellipse cx="300" cy="244" rx="145" ry="29" fill="#ffa933"/>
+<rect x="371.5" y="254.6" width="14" height="14" rx="3" fill="#ffb74d" transform="rotate(20 371.5 254.6)"/><rect x="212.6" y="222.3" width="14" height="14" rx="3" fill="#ffa726" transform="rotate(24 212.6 222.3)"/><rect x="289.8" y="217.8" width="14" height="14" rx="3" fill="#ffb74d" transform="rotate(5 289.8 217.8)"/><rect x="223.3" y="257.9" width="14" height="14" rx="3" fill="#ffa726" transform="rotate(2 223.3 257.9)"/><rect x="331.1" y="235.8" width="14" height="14" rx="3" fill="#ffb74d" transform="rotate(-11 331.1 235.8)"/><rect x="265.8" y="209.8" width="14" height="14" rx="3" fill="#ffa726" transform="rotate(-13 265.8 209.8)"/><rect x="364" y="230.5" width="14" height="14" rx="3" fill="#ffb74d" transform="rotate(-15 364 230.5)"/><rect x="268.2" y="262.5" width="14" height="14" rx="3" fill="#ffa726" transform="rotate(2 268.2 262.5)"/><rect x="247.8" y="225.2" width="14" height="14" rx="3" fill="#ffb74d" transform="rotate(26 247.8 225.2)"/><rect x="385.3" y="228.4" width="14" height="14" rx="3" fill="#ffa726" transform="rotate(-5 385.3 228.4)"/>
+</svg>

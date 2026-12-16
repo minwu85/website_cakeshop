@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 78 480 384" role="img" aria-label="Lemon Sunshine Cake">
+<title>Lemon Sunshine Cake</title>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset="1" stop-color="#ffe99a"/></linearGradient>
+  <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect width="600" height="480" fill="url(#bg)"/>
+<circle cx="300" cy="235" r="205" fill="#fff" opacity=".38"/>
+<circle cx="92" cy="92" r="46" fill="#fff" opacity=".22"/><circle cx="520" cy="130" r="30" fill="#fff" opacity=".28"/><circle cx="505" cy="395" r="54" fill="#fff" opacity=".18"/>
+<ellipse cx="300" cy="402" rx="215" ry="22" fill="#000" opacity=".16" filter="url(#blur)"/>
+<ellipse cx="300" cy="386" rx="226" ry="32" fill="#ffffff"/>
+<ellipse cx="300" cy="383" rx="192" ry="24" fill="#f4ece3"/>
+<ellipse cx="300" cy="360" rx="145" ry="29" fill="#e0ddca"/><rect x="155" y="244" width="290" height="116" fill="#fffbe6"/><rect x="155" y="244" width="34.8" height="116" fill="#fff" opacity=".18"/><rect x="161" y="322.3" width="278" height="17.4" rx="8" fill="#ffe589" opacity=".9"/><rect x="161" y="264.3" width="278" height="17.4" rx="8" fill="#ffd964" opacity=".9"/><ellipse cx="300" cy="244" rx="145" ry="29" fill="#fffceb"/>
+<g transform="translate(252 240) scale(1)"><ellipse rx="22" ry="12" fill="#ffe14d" stroke="#f3b800" stroke-width="2"/><ellipse rx="17" ry="8.5" fill="#fff3a8"/><line x1="0" y1="0" x2="16" y2="0" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="8" y2="6.9" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="-8" y2="6.9" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="-16" y2="0" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="-8" y2="-6.9" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="8" y2="-6.9" stroke="#ffd633" stroke-width="1.4"/></g><g transform="translate(340 246) scale(0.85)"><ellipse rx="22" ry="12" fill="#ffe14d" stroke="#f3b800" stroke-width="2"/><ellipse rx="17" ry="8.5" fill="#fff3a8"/><line x1="0" y1="0" x2="16" y2="0" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="8" y2="6.9" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="-8" y2="6.9" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="-16" y2="0" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="-8" y2="-6.9" stroke="#ffd633" stroke-width="1.4"/><line x1="0" y1="0" x2="8" y2="-6.9" stroke="#ffd633" stroke-width="1.4"/></g><path d="M288 238 q10 -16 24 -8 q-8 16 -24 8Z" fill="#4c9a52" transform="rotate(-30 288 238)"/><path d="M306 240 q10 -16 24 -8 q-8 16 -24 8Z" fill="#4c9a52" transform="rotate(210 306 240)"/>
+</svg>

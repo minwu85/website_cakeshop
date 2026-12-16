@@ -85,6 +85,7 @@ CREATE TABLE cake (
     image         VARCHAR(255),
     stock         INT           NOT NULL DEFAULT 0,
     status        TINYINT       NOT NULL DEFAULT 1 COMMENT '1 available, 0 unavailable',
+    tag           VARCHAR(20)   NULL COMMENT 'BESTSELLER | NEW | SEASONAL (shown as a badge)',
     create_time   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (type_id) REFERENCES cake_type(type_id)
 ) ENGINE=InnoDB;
