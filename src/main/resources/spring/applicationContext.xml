@@ -21,6 +21,8 @@
     <property name="username" value="${jdbc.username}"/>
     <property name="password" value="${jdbc.password}"/>
     <property name="maximumPoolSize" value="10"/>
+    <!-- give up after 5 s instead of 30 s when MySQL is down; the error page appears quickly -->
+    <property name="connectionTimeout" value="5000"/>
   </bean>
 
   <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">

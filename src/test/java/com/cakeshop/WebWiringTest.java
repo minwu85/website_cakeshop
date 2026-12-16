@@ -117,6 +117,15 @@ public class WebWiringTest {
     }
 
     @Test
+    public void whenTheDatabaseIsDownVisitorsGetAFriendlyPageNotAStackTrace() throws Exception {
+        // this test context has no reachable database, so any page that reads data shows the problem
+        mvc.perform(get("/cakes")).andExpect(status().isServiceUnavailable())
+                .andExpect(forwardedUrl("/WEB-INF/jsp/error/database.jsp"));
+        // pages that need no data still work
+        mvc.perform(get("/login")).andExpect(status().isOk());
+    }
+
+    @Test
     public void languageSwitchSetsTheCookie() throws Exception {
         MvcResult r = mvc.perform(get("/login").param("lang", "zh")).andExpect(status().isOk()).andReturn();
         Cookie lang = r.getResponse().getCookie("lang");

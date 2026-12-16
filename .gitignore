@@ -7,3 +7,6 @@ target/
 *.log
 # local DB credentials - copy from jdbc.properties.example
 src/main/resources/jdbc.properties
+
+# private demo MySQL created by run-site.ps1 (data + generated passwords)
+.demo-db/

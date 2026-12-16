@@ -3,6 +3,16 @@
 Verified on 2026-12-07: JDK 21 (Microsoft build), Maven 3.9.16, MySQL 8.0 (Windows service `MySQL80`).
 已在 2026-12-07 验证：JDK 21、Maven 3.9.16、MySQL 8.0（Windows 服务 `MySQL80`）。
 
+## 0. Easiest: one command / 最简单：一条命令
+
+```powershell
+Set-Location D:\minwu\Project\website_cakeshop
+.\run-site.ps1
+```
+
+See the header of `run-site.ps1` for the options (`-UseMyMySQL`, `-Stop`, `-Port`). If PowerShell refuses to run scripts: `powershell -ExecutionPolicy Bypass -File .\run-site.ps1`.
+选项见 `run-site.ps1` 开头（`-UseMyMySQL`、`-Stop`、`-Port`）。如果 PowerShell 拒绝运行脚本：`powershell -ExecutionPolicy Bypass -File .\run-site.ps1`。
+
 ## 1. Paths on this machine / 本机路径
 
 | Tool | Path |

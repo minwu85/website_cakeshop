@@ -5,7 +5,7 @@ It is a learning project: customers browse and order cakes, administrators run t
 
 > 中文说明在本文件后半部分 / Chinese version below: [中文](#中文说明)
 
-**Current version:** 1.0.0 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
+**Current version:** 1.0.1 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
 
 ---
 
@@ -68,6 +68,16 @@ Flow of a request: **browser → interceptors (CSRF, language, sign-in) → cont
 
 ## Quick start (Windows)
 
+**Fastest way - one command, nothing of yours needed:**
+
+```powershell
+.\run-site.ps1
+```
+
+It starts a private demo MySQL (port 3399, data in `.demo-db\`, git-ignored), loads the tables and sample cakes, compiles the project and starts the site at `http://localhost:8080/cakeshop/`. The admin login (user `superadmin`, generated password) is printed in the window. Ctrl+C stops everything; `.\run-site.ps1 -Stop` stops a demo MySQL left behind. Needs a JDK, Maven and the MySQL 8 program files (your own MySQL service is not used or touched). To use your own MySQL instead: `.\run-site.ps1 -UseMyMySQL` after filling in `jdbc.properties`.
+
+**Step by step:**
+
 1. Install JDK 11+ (21 works), Maven 3.9, MySQL 8, Tomcat 9.
 2. Create the database: run `sql/schema.sql`, then `sql/seed.sql` (this **drops and recreates** the `cakeshop` tables).
 3. Copy `src/main/resources/jdbc.properties.example` to `jdbc.properties` (git-ignored) and enter your MySQL password. To create the first admin, also set `admin.init.password` (8+ characters) for the first start, then delete it.
@@ -119,7 +129,7 @@ MIT, see [LICENSE](LICENSE).
 
 **蛋糕店**是一个用 **Java + MySQL** 和经典 **SSM**（Spring、Spring MVC、MyBatis）加 JSP 页面编写的在线蛋糕店。这是一个学习项目：顾客浏览并订购蛋糕，管理员经营店铺，每个版本都有文档记录。
 
-**当前版本：** 1.0.0 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
+**当前版本：** 1.0.1 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
 
 ## 功能
 
@@ -150,6 +160,16 @@ Java 11+（在 JDK 21 上测试）、Maven、Spring 5.3、Spring MVC、MyBatis 3
 密码用 BCrypt 加密；每个表单带 CSRF 令牌，退出登录用 POST；连续输错 5 次密码锁定 15 分钟；每次请求都在数据库中重新检查账号；价格和总价始终在服务器端重新计算，库存扣减在事务中原子完成；上传文件按内容检查并以随机名保存在网站目录之外；所有输出都做 HTML 转义；**不会收集任何银行卡信息**，支付仅为演示。
 
 ## 快速开始（Windows）
+
+**最快的方式——一条命令，不需要你提供任何密码：**
+
+```powershell
+.\run-site.ps1
+```
+
+它会启动一个私有的演示 MySQL（3399 端口，数据放在被 git 忽略的 `.demo-db\`），导入表和示例蛋糕，编译项目并在 `http://localhost:8080/cakeshop/` 启动网站。管理员登录信息（用户 `superadmin`，随机密码）会显示在窗口中。按 Ctrl+C 即可全部停止；`.\run-site.ps1 -Stop` 可停止遗留的演示 MySQL。需要 JDK、Maven 和 MySQL 8 的程序文件（不会使用或改动你自己的 MySQL 服务）。想改用自己的 MySQL：填好 `jdbc.properties` 后运行 `.\run-site.ps1 -UseMyMySQL`。
+
+**分步方式：**
 
 1. 安装 JDK 11+、Maven 3.9、MySQL 8、Tomcat 9。
 2. 建库：依次执行 `sql/schema.sql`、`sql/seed.sql`（会**删除并重建** `cakeshop` 的表）。

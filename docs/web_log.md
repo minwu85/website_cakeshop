@@ -19,6 +19,38 @@ Entry template / 条目模板:
 
 ---
 
+## 1.0.1 — 2026-12-17 (run the website with one command; friendly error pages)
+
+### EN
+- **Goal:** the owner wants to run the website, not only to see it tested. On the owner's machine MySQL80 was stopped (starting it needs administrator rights) and `jdbc.properties` still held the placeholder password, so every page that reads data showed a raw HTTP 500 error page.
+- **Main changes:**
+  - **`run-site.ps1`** - one command: finds JDK and Maven, starts a **private demo MySQL** (own data folder `.demo-db\`, port 3399, only reachable from this computer, generated passwords), loads `schema.sql` + `seed.sql` on the first run, compiles, starts the embedded Tomcat 9 and prints the site and admin addresses with the generated admin password. Ctrl+C stops everything. `-UseMyMySQL` uses the owner's own MySQL and `jdbc.properties` instead (with clear messages if MySQL is stopped or the password is still the placeholder); `-Stop` stops a demo MySQL left behind; `-Port` changes the web port.
+  - **Friendly error pages:** if the database cannot be reached the visitor sees "We cannot reach our kitchen right now" (HTTP 503, English or 中文) instead of an error with a stack trace; 403 and 404 and 500 have a normal page too. Details go to the server log only.
+  - Database connection attempts give up after **5 seconds** instead of 30, so that page appears quickly.
+- **Problem 1 — the raw HTTP 500 when the database is down** (the bug seen when trying to run the site). **Solution:** a `@ControllerAdvice` turns every `DataAccessException` into the 503 page; `web.xml` maps 403/404/500 to one error page; a wiring test (`whenTheDatabaseIsDownVisitorsGetAFriendlyPageNotAStackTrace`) proves it and also checks that pages that need no data still work.
+- **Problem 2 — PowerShell stops on harmless messages from programs.** `mysqld --initialize-insecure` prints normal progress text on the error stream; with `$ErrorActionPreference = 'Stop'` PowerShell 5.1 turned that into a fatal error. **Solution:** a small `Invoke-Native` helper runs such programs with errors set to "Continue" and the script checks `$LASTEXITCODE` itself.
+- **Problem 3 — a half-finished first run could not be repeated.** The script died after creating the data folder, so the next run found a folder but no password file. **Solution:** "first run" now means "no password file yet": the data folder is wiped and created again.
+- **Problem 4 — stopping MySQL on Windows left a process behind.** The process that was started had a child process (the real server); stopping only the recorded PID left the server running on port 3399. **Solution:** the demo MySQL is found by its data-folder path in the command line (so the owner's own MySQL service can never be hit), asked to `SHUTDOWN` properly with the generated password, and killed only if that fails. Tested: no process and no listening port remain.
+- **Problem 5 — a leftover test server of mine.** An earlier private MySQL used while testing 1.0.0 was still running (same wrapper/child effect). It was identified by its data folder in the temporary directory and stopped.
+- **Verified:** from an empty folder the script needs about 35 seconds to a working site; the 67-step click-through passes against it; with MySQL stopped `/cakes` returns 503 with the friendly page after 5.3 s, `/login` still works; `-Stop` leaves nothing running.
+- **Still needed for the owner's own MySQL (optional):** start the `MySQL80` service from an administrator PowerShell (`net start MySQL80`), put the password into `jdbc.properties`, load `sql\schema.sql` and `sql\seed.sql`, then `.\run-site.ps1 -UseMyMySQL`.
+
+### 中文
+- **目标：** 你想真正把网站运行起来，而不只是看测试结果。你的机器上 MySQL80 是停止状态（启动需要管理员权限），`jdbc.properties` 里还是占位密码，所以所有要读数据的页面都会显示原始的 HTTP 500 错误页。
+- **主要改动：**
+  - **`run-site.ps1`**——一条命令：自动找到 JDK 和 Maven，启动**私有演示 MySQL**（独立数据目录 `.demo-db\`、3399 端口、只有本机可访问、随机生成密码），首次运行时导入 `schema.sql` + `seed.sql`，编译，启动内嵌 Tomcat 9，并显示网站地址和管理员地址及随机生成的管理员密码。按 Ctrl+C 全部停止。`-UseMyMySQL` 改用你自己的 MySQL 和 `jdbc.properties`（MySQL 未启动或密码仍是占位符时会给出清楚的提示）；`-Stop` 停止遗留的演示 MySQL；`-Port` 修改网页端口。
+  - **友好的错误页面：** 数据库连不上时，访客看到“暂时无法连接到我们的厨房”（HTTP 503，中英文），而不是带堆栈信息的错误；403、404、500 也有正常的页面。详细信息只写入服务器日志。
+  - 数据库连接尝试 **5 秒**后放弃（原来是 30 秒），错误页面很快出现。
+- **问题 1 — 数据库不可用时显示原始 HTTP 500**（尝试运行网站时看到的 bug）。**解决：** 用 `@ControllerAdvice` 把所有 `DataAccessException` 转成 503 页面；`web.xml` 把 403/404/500 映射到同一个错误页；用装配测试（`whenTheDatabaseIsDownVisitorsGetAFriendlyPageNotAStackTrace`）证明这一点，并检查不需要数据的页面仍然正常。
+- **问题 2 — PowerShell 因程序的无害输出而中止。** `mysqld --initialize-insecure` 会在错误输出流中打印正常的进度信息；`$ErrorActionPreference = 'Stop'` 时 PowerShell 5.1 把它当成致命错误。**解决：** 用小函数 `Invoke-Native` 在“继续”模式下运行这类程序，由脚本自己检查 `$LASTEXITCODE`。
+- **问题 3 — 半途失败的首次运行无法重来。** 脚本在创建数据目录后中断，下一次运行发现有目录却没有密码文件。**解决：** “首次运行”改为“还没有密码文件”：清空数据目录并重新创建。
+- **问题 4 — 在 Windows 上停止 MySQL 会遗留进程。** 启动的进程有一个子进程（真正的服务器），只停止记录的 PID 会让服务器继续占用 3399 端口。**解决：** 通过命令行里的数据目录路径找到演示 MySQL（因此绝不会误伤你自己的 MySQL 服务），用生成的密码正常执行 `SHUTDOWN`，失败才强制结束。已测试：不再有遗留进程和监听端口。
+- **问题 5 — 我自己遗留的测试服务器。** 测试 1.0.0 时用的私有 MySQL 仍在运行（同样的外壳/子进程现象）。通过它在临时目录中的数据目录识别出来并已停止。
+- **已验证：** 从空目录开始，脚本约 35 秒即可得到可用的网站；67 步点击检查对其全部通过；MySQL 停止时 `/cakes` 在 5.3 秒后返回 503 和友好页面，`/login` 仍可使用；`-Stop` 后没有任何进程遗留。
+- **使用你自己的 MySQL（可选）还需要：** 用管理员 PowerShell 启动 `MySQL80` 服务（`net start MySQL80`），把密码填进 `jdbc.properties`，导入 `sql\schema.sql` 和 `sql\seed.sql`，然后运行 `.\run-site.ps1 -UseMyMySQL`。
+
+---
+
 ## 1.0.0 — 2026-12-16 (verified on real MySQL and Tomcat 9)
 
 ### EN
