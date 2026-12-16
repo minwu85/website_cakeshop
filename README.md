@@ -5,7 +5,7 @@ It is a learning project: customers browse and order cakes, administrators run t
 
 > 中文说明在本文件后半部分 / Chinese version below: [中文](#中文说明)
 
-**Current version:** 1.5.0 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
+**Current version:** 1.6.0 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
 
 ---
 
@@ -124,6 +124,7 @@ Exact commands for this machine (paths, PowerShell syntax): [docs/BUILD_AND_RUN.
 | 1.3 | Product table: search, filters, sort, quick stock edit, bulk actions |
 | 1.4 | Custom cake orders: request form, shop quote, accept, order |
 | 1.5 | Staff roles: Super admin / Manager / Staff permission table, own profile |
+| 1.6 | Messages: customer and shop conversations with unread badges |
 
 The plan up to 2.0.0 (custom cake orders, staff roles, messages, favourites, coupons...) is in [docs/ROADMAP_2.0.md](docs/ROADMAP_2.0.md).
 
@@ -147,7 +148,7 @@ MIT, see [LICENSE](LICENSE).
 
 **蛋糕店**是一个用 **Java + MySQL** 和经典 **SSM**（Spring、Spring MVC、MyBatis）加 JSP 页面编写的在线蛋糕店。这是一个学习项目：顾客浏览并订购蛋糕，管理员经营店铺，每个版本都有文档记录。
 
-**当前版本：** 1.5.0 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
+**当前版本：** 1.6.0 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
 
 ## 功能
 

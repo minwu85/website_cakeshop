@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.MessageMapper">
+
+  <insert id="insertThread" parameterType="MessageThread" useGeneratedKeys="true" keyProperty="threadId">
+    INSERT INTO message_thread (user_id, subject, order_id, status, customer_unread, shop_unread, message_count)
+    VALUES (#{userId}, #{subject}, #{orderId}, 'OPEN', 0, 1, 0)
+  </insert>
+
+  <insert id="insertMessage" parameterType="Message" useGeneratedKeys="true" keyProperty="messageId">
+    INSERT INTO message (thread_id, sender, admin_id, body) VALUES (#{threadId}, #{sender}, #{adminId}, #{body})
+  </insert>
+
+  <sql id="threadSelect">
+    SELECT t.*, u.user_name, o.order_no
+    FROM message_thread t JOIN `user` u ON u.user_id = t.user_id
+    LEFT JOIN orders o ON o.order_id = t.order_id
+  </sql>
+
+  <select id="selectThreadById" resultType="MessageThread">
+    <include refid="threadSelect"/> WHERE t.thread_id = #{threadId}
+  </select>
+
+  <select id="selectMessages" resultType="Message">
+    SELECT * FROM message WHERE thread_id = #{threadId} ORDER BY message_id
+  </select>
+
+  <select id="selectByUser" resultType="MessageThread">
+    <include refid="threadSelect"/> WHERE t.user_id = #{userId} ORDER BY t.last_time DESC, t.thread_id DESC LIMIT 50
+  </select>
+
+  <select id="countOpenByUser" resultType="long">
+    SELECT COUNT(*) FROM message_thread WHERE user_id = #{userId} AND status = 'OPEN'
+  </select>
+
+  <select id="countCustomerUnread" resultType="long">
+    SELECT COUNT(*) FROM message_thread WHERE user_id = #{userId} AND customer_unread &gt; 0
+  </select>
+
+  <select id="countShopUnread" resultType="long">
+    SELECT COUNT(*) FROM message_thread WHERE shop_unread &gt; 0
+  </select>
+
+  <sql id="adminFilter">
+    <where>
+      <choose>
+        <when test="filter == 'UNREAD'">t.shop_unread &gt; 0</when>
+        <when test="filter == 'OPEN'">t.status = 'OPEN'</when>
+        <when test="filter == 'CLOSED'">t.status = 'CLOSED'</when>
+      </choose>
+    </where>
+  </sql>
+
+  <select id="selectAdminPage" resultType="MessageThread">
+    <include refid="threadSelect"/>
+    <include refid="adminFilter"/>
+    ORDER BY (t.shop_unread &gt; 0) DESC, t.last_time DESC, t.thread_id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countAdmin" resultType="long">
+    SELECT COUNT(*) FROM message_thread t <include refid="adminFilter"/>
+  </select>
+
+  <select id="adminCounts" resultType="map">
+    SELECT COUNT(*) AS allCount,
+           COALESCE(SUM(shop_unread &gt; 0), 0) AS unread,
+           COALESCE(SUM(status = 'OPEN'), 0) AS open,
+           COALESCE(SUM(status = 'CLOSED'), 0) AS closed
+    FROM message_thread
+  </select>
+
+  <update id="touchByCustomer">
+    UPDATE message_thread SET shop_unread = 1, message_count = message_count + 1, last_time = NOW()
+    WHERE thread_id = #{threadId}
+  </update>
+
+  <update id="touchByShop">
+    UPDATE message_thread SET customer_unread = 1, message_count = message_count + 1, last_time = NOW()
+    WHERE thread_id = #{threadId}
+  </update>
+
+  <update id="markCustomerRead">UPDATE message_thread SET customer_unread = 0 WHERE thread_id = #{threadId} AND customer_unread &gt; 0</update>
+
+  <update id="markShopRead">UPDATE message_thread SET shop_unread = 0 WHERE thread_id = #{threadId} AND shop_unread &gt; 0</update>
+
+  <update id="moveStatus">
+    UPDATE message_thread SET status = #{to} WHERE thread_id = #{threadId} AND status = #{from}
+  </update>
+</mapper>

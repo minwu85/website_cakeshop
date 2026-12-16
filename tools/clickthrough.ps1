@@ -241,6 +241,44 @@ $r = Post-Form $a "/admin/admins/$sid/disable" @{} '/admin/admins'
 $r = Get-Page $sa '/admin/orders'; Add-Result 'A disabled staff member is signed out at once' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/login') $r.BaseResponse.ResponseUri.AbsolutePath
 $b = Read-Body (Get-Page $a '/admin/audit'); Add-Result 'Audit log shows who did the role changes' ($b -match 'admins') 'audit'
 
+# ---------- messages (1.6.0): customer <-> shop ----------
+function Thread-Id($r) { return [regex]::Match($r.BaseResponse.ResponseUri.AbsolutePath, '/order/messages/(\d+)$').Groups[1].Value }
+function New-Msg($s, $subject, $body, $order) { return Post-Form $s '/order/messages' @{ subject = $subject; body = $body; orderId = $order } '/order/messages' }
+$stf2 = 'staff' + (Get-Random -Minimum 1000 -Maximum 9999); $stf2Pw = 'Stf-' + [guid]::NewGuid().ToString('N').Substring(0, 10)
+$null = Post-Form $a '/admin/admins' @{ adminName = $stf2; password = $stf2Pw; realName = ''; email = ''; role = 'STAFF' } '/admin/admins'
+$sb = Login-Admin $stf2 $stf2Pw
+$r = Get-Page $guest '/order/messages'; Add-Result 'Guest is sent to sign in for messages' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/login') $r.BaseResponse.ResponseUri.AbsolutePath
+Check-Page $c '/order/messages' 'Messages to the shop' 'Messages page opens' | Out-Null
+$r = New-Msg $c 'ab' 'hello' ''; Add-Result 'Message: too short subject is refused' ((Read-Body $r) -match 'subject must be 3 to 80') 'validation'
+$r = New-Msg $c 'Where is my cake' '   ' ''; Add-Result 'Message: empty text is refused' ((Read-Body $r) -match 'message must be 1 to 1000') 'validation'
+$r = New-Msg $other 'About order' 'hello' $ordId; Add-Result "Message: cannot attach someone else's order" ((Read-Body $r) -match 'order was not found') 'ownership'
+$r = New-Msg $c 'Where is my cake' 'Can I collect it earlier <b>please</b>?' $ordId; $th1 = Thread-Id $r; $b = Read-Body $r
+Add-Result 'Message: thread started and shown' (($th1 -ne '') -and ($b -match 'Message sent') -and ($b -match 'Can I collect it earlier')) "thread $th1"
+Add-Result 'Message text is escaped (no HTML injection)' (($b -notmatch '<b>please</b>') -and ($b -match '&lt;b&gt;please')) 'escaped'
+$b = Read-Body (Get-Page $a '/admin/dashboard'); Add-Result 'Admin menu shows the unread badge' ($b -match 'Messages\s*<span class="badge bg-danger">\d+') ([regex]::Match($b, 'Messages.{0,80}', 'Singleline').Value)
+$r = Get-Page $other "/order/messages/$th1"; Add-Result "Another customer cannot read the thread" ((Status $r) -eq 404) "status $(Status $r)"
+$r = Post-Form $other "/order/messages/$th1/reply" @{ body = 'hijack' } '/order/messages'; $x = Read-Body (Get-Page $a "/admin/messages/$th1"); Add-Result 'Another customer cannot add to it' ($x -notmatch 'hijack') 'not stored'
+$b = Read-Body (Get-Page $sb '/admin/messages'); Add-Result 'Staff sees the inbox with the new thread' (($b -match 'Where is my cake') -and ($b -match 'new')) 'inbox'
+$b = Read-Body (Get-Page $sb "/admin/messages/$th1"); Add-Result 'Staff opens the conversation' (($b -match 'Can I collect it earlier') -and ($b -match 'Your reply')) 'thread'
+$r = Post-Form $sb "/admin/messages/$th1/reply" @{ body = '  ' } "/admin/messages/$th1"; Add-Result 'Shop: empty reply is refused' ((Read-Body $r) -match '1-1000 characters') 'validation'
+$r = Post-Form $sb "/admin/messages/$th1/reply" @{ body = 'Yes, come after 3 pm.' } "/admin/messages/$th1"; Add-Result 'Staff replies' ((Read-Body $r) -match 'Reply sent') 'flash'
+$b = Read-Body (Get-Page $c '/cakes'); Add-Result 'Customer menu shows a new-reply number' ($b -match '/order/messages".*?cart-count' -or [regex]::IsMatch($b, 'order/messages".{0,300}cart-count', 'Singleline')) 'badge'
+$b = Read-Body (Get-Page $c '/order/messages'); Add-Result 'Customer list marks the thread as new' ($b -match 'New reply') 'list'
+$b = Read-Body (Get-Page $c "/order/messages/$th1"); Add-Result 'Customer reads the shop reply' (($b -match 'come after 3 pm') -and ($b -match 'Cake Shop')) 'thread'
+Add-Result 'Menu badge is already cleared on the thread page itself' (-not [regex]::IsMatch($b, 'order/messages".{0,300}cart-count', 'Singleline')) 'recount after reading'
+$b = Read-Body (Get-Page $c '/order/messages'); Add-Result 'Opening it clears the new mark' ($b -notmatch 'New reply') 'read'
+$r = Post-Form $c "/order/messages/$th1/reply" @{ body = 'Great, thanks!' } "/order/messages/$th1"; Add-Result 'Customer replies' ((Read-Body $r) -match 'Great, thanks') 'thread'
+$b = Read-Body (Get-Page $a '/admin/messages?filter=UNREAD'); Add-Result 'Customer reply makes it unread for the shop again' ($b -match 'Where is my cake') 'filter'
+$r = Post-Form $sb "/admin/messages/$th1/close" @{} "/admin/messages/$th1"; Add-Result 'Shop closes the conversation' ((Read-Body $r) -match 'Conversation closed') 'flash'
+$r = Post-Form $c "/order/messages/$th1/reply" @{ body = 'one more' } "/order/messages/$th1"; Add-Result 'Customer cannot reply to a closed conversation' ((Read-Body $r) -match 'conversation is closed') 'guard'
+$r = Post-Form $sb "/admin/messages/$th1/reply" @{ body = 'late reply' } "/admin/messages/$th1"; Add-Result 'Shop cannot reply to a closed conversation' ((Read-Body $r) -match 'Reopen it to reply') 'guard'
+$r = Post-Form $sb "/admin/messages/$th1/close" @{} "/admin/messages/$th1"; Add-Result 'Closing twice is reported' ((Read-Body $r) -match 'already closed') 'guard'
+$r = Post-Form $sb "/admin/messages/$th1/reopen" @{} "/admin/messages/$th1"; Add-Result 'Shop reopens it' ((Read-Body $r) -match 'Conversation reopened') 'flash'
+1..4 | ForEach-Object { $null = New-Msg $c "Question number $_" 'text' '' }
+$r = New-Msg $c 'One question too many' 'text' ''; Add-Result 'Message: more than 5 open conversations is refused' ((Read-Body $r) -match 'already have 5 open') 'limit'
+$r = Get-Page $guest '/admin/messages'; Add-Result 'Guest cannot open the shop inbox' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/login') $r.BaseResponse.ResponseUri.AbsolutePath
+$r = Get-Page $c '/admin/messages'; Add-Result 'A customer cannot open the shop inbox' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/login') $r.BaseResponse.ResponseUri.AbsolutePath
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"

@@ -22,7 +22,7 @@ public class AdminPermissionsTest {
     private static final String[] SHOP_PAGES = {"/admin/cakes", "/admin/cakes/5/edit", "/admin/types", "/admin/users",
             "/admin/comments", "/admin/blogs", "/admin/team"};
     private static final String[] DAILY_PAGES = {"/admin/dashboard", "/admin/orders", "/admin/orders/7", "/admin/orders/7/status",
-            "/admin/custom", "/admin/custom/3/quote", "/admin/password", "/admin/profile", "/admin/logout"};
+            "/admin/custom", "/admin/custom/3/quote", "/admin/messages", "/admin/messages/4/reply", "/admin/password", "/admin/profile", "/admin/logout"};
     private static final String[] OWNER_PAGES = {"/admin/admins", "/admin/admins/2/edit", "/admin/audit"};
 
     @Test

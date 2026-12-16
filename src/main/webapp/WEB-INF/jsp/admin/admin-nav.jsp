@@ -8,6 +8,7 @@
   <a class="${p == '/admin/dashboard' ? 'active' : ''}" href="${ctx}/admin/dashboard">&#128202; Dashboard</a>
   <a class="${fn:startsWith(p, '/admin/orders') ? 'active' : ''}" href="${ctx}/admin/orders">&#128230; Orders</a>
   <a class="${fn:startsWith(p, '/admin/custom') ? 'active' : ''}" href="${ctx}/admin/custom">&#127856; Custom</a>
+  <a class="${fn:startsWith(p, '/admin/messages') ? 'active' : ''}" href="${ctx}/admin/messages">&#128172; Messages<c:if test="${shopUnread > 0}"> <span class="badge bg-danger"><c:out value="${shopUnread}"/></span></c:if></a>
   <c:if test="${sessionScope.loginAdmin.managerUp}">
   <a class="${fn:startsWith(p, '/admin/cakes') || fn:startsWith(p, '/admin/types') ? 'active' : ''}" href="${ctx}/admin/cakes">&#127874; Products</a>
   <a class="${fn:startsWith(p, '/admin/users') ? 'active' : ''}" href="${ctx}/admin/users">&#128101; Customers</a>

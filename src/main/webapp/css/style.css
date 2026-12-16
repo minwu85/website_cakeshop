@@ -308,3 +308,11 @@ body.admin .site-nav .lang-pill { color: var(--cocoa); }
   padding: 1.75rem 2rem; border-radius: 1.25rem; color: #fff;
   background: linear-gradient(120deg, var(--strawberry), #e0698f); }
 .cta-band .display { color: #fff; }
+
+/* 1.6.0 messages */
+.chat { display: flex; flex-direction: column; gap: .6rem; }
+.bubble { max-width: 80%; padding: .65rem .9rem; border-radius: 1rem; background: #fff; border: 1px solid rgba(0,0,0,.08); }
+.bubble .who { font-size: .75rem; color: #8a7a74; margin-bottom: .15rem; }
+.bubble .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.me { align-self: flex-end; background: #fde8ee; border-color: #f4c3d1; }
+.bubble.shop { align-self: flex-start; }

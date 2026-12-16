@@ -27,7 +27,7 @@ Honest note: the numbers quoted in those articles are vendor/portfolio claims an
 | 1.3.0 | Products | Product table with search / filter / sort, stock badges, quick stock edit, bulk list/unlist, image preview, tags | **done** |
 | 1.4.0 | Customise order | Custom cake request form (occasion, size, flavour, message on cake, date, notes) → shop quotes a price → customer accepts → normal order and payment | **done** |
 | 1.5.0 | Staff | Roles Super Admin / Manager / Staff with a permission table (staff: orders + messages only), staff list and own profile, who-did-what in the audit log | **done** |
-| 1.6.0 | Messages | Customer ⇄ shop message threads (question about an order or cake), unread badges for both sides | planned |
+| 1.6.0 | Messages | Customer ⇄ shop message threads (question about an order or cake), unread badges for both sides | **done** |
 | 1.7.0 | Customer profile | Customer dashboard (orders, points, favourites), avatar upload, **favourites / wishlist** heart on cards | planned |
 | 1.8.0 | Reviews | Rating breakdown bars, shop replies to reviews, review moderation list with filters | planned |
 | 1.9.0 | Promotions | Coupon codes and loyalty points at checkout, banner on the home page | planned |

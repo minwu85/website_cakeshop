@@ -16,7 +16,7 @@ import java.util.List;
 public final class AdminPermissions {
 
     private static final List<String> STAFF_AREAS = Arrays.asList(
-            "/admin/dashboard", "/admin/orders", "/admin/custom", "/admin/password", "/admin/profile",
+            "/admin/dashboard", "/admin/orders", "/admin/custom", "/admin/messages", "/admin/password", "/admin/profile",
             "/admin/logout", "/admin/login");
     private static final List<String> SUPER_ONLY_AREAS = Arrays.asList("/admin/admins", "/admin/audit");
 

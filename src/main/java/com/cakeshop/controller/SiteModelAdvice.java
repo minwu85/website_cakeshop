@@ -1,8 +1,10 @@
 package com.cakeshop.controller;
 
+import com.cakeshop.entity.Admin;
 import com.cakeshop.entity.User;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.mapper.CartMapper;
+import com.cakeshop.mapper.MessageMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -16,9 +18,11 @@ public class SiteModelAdvice {
     private static final Logger log = LoggerFactory.getLogger(SiteModelAdvice.class);
 
     private final CartMapper cartMapper;
+    private final MessageMapper messageMapper;
 
-    public SiteModelAdvice(CartMapper cartMapper) {
+    public SiteModelAdvice(CartMapper cartMapper, MessageMapper messageMapper) {
         this.cartMapper = cartMapper;
+        this.messageMapper = messageMapper;
     }
 
     /** Number of cakes in the signed-in customer's cart (the little badge next to "Cart"). */
@@ -31,6 +35,34 @@ public class SiteModelAdvice {
             return cartMapper.countItems(user.getUserId());
         } catch (RuntimeException e) {
             log.warn("cart count unavailable: {}", e.toString());
+            return 0;
+        }
+    }
+
+    /** Conversations with a new shop reply (badge next to "Messages" for customers). */
+    @ModelAttribute("messageUnread")
+    public long messageUnread(@SessionAttribute(name = SessionKeys.LOGIN_USER, required = false) User user) {
+        if (user == null) {
+            return 0;
+        }
+        try {
+            return messageMapper.countCustomerUnread(user.getUserId());
+        } catch (RuntimeException e) {
+            log.warn("message count unavailable: {}", e.toString());
+            return 0;
+        }
+    }
+
+    /** Conversations waiting for the shop (badge in the admin menu). */
+    @ModelAttribute("shopUnread")
+    public long shopUnread(@SessionAttribute(name = SessionKeys.LOGIN_ADMIN, required = false) Admin admin) {
+        if (admin == null) {
+            return 0;
+        }
+        try {
+            return messageMapper.countShopUnread();
+        } catch (RuntimeException e) {
+            log.warn("shop message count unavailable: {}", e.toString());
             return 0;
         }
     }

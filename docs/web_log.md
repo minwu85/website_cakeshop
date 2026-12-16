@@ -19,6 +19,36 @@ Entry template / 条目模板:
 
 ---
 
+## 1.6.0 — 2026-12-17 (messages)
+
+### EN
+- **Main changes:** customers and the shop can now **talk inside the site**. Customer side: a "Messages" link in the menu with a **red number** when the shop has replied; a page with "My conversations" (a "New reply" tag and Open/Closed state) and a form to start a conversation (subject, optional link to one of their own orders, text); a conversation page with chat bubbles and a reply box. Shop side: **Messages** in the admin menu with a red number of conversations waiting, an inbox with tabs (All, Unread, Open, Closed, with counters; unread ones first and in bold), a conversation page with reply, **Close** and **Reopen**. Every role may answer, including Staff (the permission table got `/admin/messages`).
+- **How it is built:** tables `message_thread` and `message` (migration `sql/migrations/1.6.0.sql`); each thread keeps one "unread" flag per side, so the menu badges are a single cheap count. `MessageService` holds the rules; two controllers; four JSP pages; the badges come from `SiteModelAdvice` (a failure there gives 0 and never breaks a page).
+- **Problem 1 (privacy) — a thread belongs to one customer.** **Solution:** every customer lookup checks the owner and answers "not found" (404) for anything else, for reading and for replying (unit-tested and checked live with a second customer: cannot read, cannot add a message).
+- **Problem 2 (privacy) — attaching somebody else's order.** The optional "about order" field is a number from the browser. **Solution:** the server loads the order and refuses it unless it belongs to the same customer; a made-up or foreign number gets the same "not found in your orders" answer.
+- **Problem 3 (security) — message text is user-controlled.** **Solution:** every message is printed with `<c:out>`, so `<b>please</b>` shows as plain text (checked live); line breaks are kept with CSS only.
+- **Problem 4 — spam and runaway threads.** **Solution:** subject 3-80 and text 1-1000 characters; at most 5 open conversations per customer; at most 200 messages per conversation; a closed conversation accepts no replies from either side (the shop must reopen it, the customer starts a new one). Closing/reopening is a conditional update, so closing twice is reported instead of silently repeated.
+- **Problem 5 — "read" marks.** Opening a conversation must clear its mark, and a shop reply must not leave the shop's own mark on. **Solution:** opening marks it read for that side; replying sets the other side's mark and clears your own. Found while writing the click-through: my own check opened the thread as admin first and so cleared the mark before the badge check looked, which looked like a bug but was correct behaviour; the check order was wrong.
+- **Problem 6 (found in the browser) — the menu badge was one step behind.** The count is taken before the page marks the conversation read, so the conversation page itself still showed "1". **Solution:** the two conversation pages recount after marking it read (both customer and admin side). A new click-through check guards it.
+- **Problem 7 — a tool slip.** My script edit for the new constructor did not match the file's Windows line endings and the build stopped with "cannot find symbol"; fixed with a line-ending-tolerant replace. Also, the click-through must be run on fresh demo data (noted in 1.5.0).
+- **Verified:** 193 unit tests (11 new for messages); click-through **185 checks, 0 failed** on fresh data (35 new: sign-in needed, validation, foreign order refused, HTML escaped, other customer gets 404 and cannot add, admin and customer badges, staff reads and replies, customer sees the reply and the mark clears, closed conversation refused from both sides, reopen, 5-conversation limit, customers and guests cannot open the inbox). The pages were looked at in a real browser.
+- **Not covered:** e-mail to the customer for a new reply, file/photo attachments, and real-time updates (the page must be reloaded to see a new message).
+
+### 中文
+- **主要改动：** 顾客和商店现在可以**在网站内对话**。顾客端：菜单里有“消息”链接，商店回复后出现**红色数字**；“我的对话”页面（有“新回复”标记和 进行中/已关闭 状态）和发起对话的表单（主题、可选的关联自己的某个订单、内容）；对话页面有聊天气泡和回复框。商店端：后台菜单“Messages”带有等待处理的对话数量红色数字，收件箱有标签（全部、未读、进行中、已关闭，带计数；未读的排在最前并加粗），对话页面可回复、**关闭**和**重新打开**。所有角色都能回复，包括员工（权限表增加了 `/admin/messages`）。
+- **实现方式：** 新表 `message_thread` 和 `message`（迁移文件 `sql/migrations/1.6.0.sql`）；每个对话在每一方各有一个“未读”标记，所以菜单上的数字只是一次很便宜的计数。`MessageService` 保存规则；两个控制器；四个 JSP 页面；数字来自 `SiteModelAdvice`（它出错时返回 0，绝不会弄坏页面）。
+- **问题 1（隐私）— 对话只属于一位顾客。** **解决：** 每次顾客查询都检查所有者，对其他情况（无论读取还是回复）返回“找不到”（404）（已有单元测试，并用第二个顾客在线上验证：不能读取，也不能追加消息）。
+- **问题 2（隐私）— 关联别人的订单。** 可选的“关于订单”字段是浏览器发来的数字。**解决：** 服务器读取该订单，除非属于同一位顾客否则拒绝；编造的或别人的号码得到同样的“在你的订单中找不到”提示。
+- **问题 3（安全）— 消息文字由用户控制。** **解决：** 每条消息都用 `<c:out>` 输出，所以 `<b>please</b>` 显示为纯文字（已在线上验证）；换行只用 CSS 保留。
+- **问题 4 — 垃圾消息和失控的对话。** **解决：** 主题 3-80 字符，内容 1-1000 字符；每位顾客最多 5 个进行中的对话；每个对话最多 200 条消息；已关闭的对话双方都不能回复（商店需要重新打开，顾客则发起新对话）。关闭/重新打开是带条件的更新，所以重复关闭会被提示，而不是悄悄重复执行。
+- **问题 5 — “已读”标记。** 打开对话必须清除它的标记，商店回复后不能让商店自己的标记仍然亮着。**解决：** 打开时该方标记清除；回复时设置对方标记并清除自己的。写点击检查时发现：我自己的检查先用管理员打开了对话，于是在检查数字之前就清除了标记，看起来像缺陷，其实行为正确；是检查的顺序错了。
+- **问题 6（在浏览器里发现）— 菜单数字慢了一步。** 数字是在页面把对话标为已读之前统计的，所以对话页面本身还显示“1”。**解决：** 两个对话页面（顾客端和后台）在标为已读之后重新统计。新增的点击检查会守住这一点。
+- **问题 7 — 工具失误。** 我给新构造函数写的脚本替换没有匹配文件的 Windows 换行符，构建以“找不到符号”停止；改用能容忍换行符的替换后修复。另外，点击检查必须在全新的演示数据上运行（1.5.0 已说明）。
+- **已验证：** 193 个单元测试（消息新增 11 个）；在全新数据上点击检查 **185 项，0 项失败**（新增 35 项：需要登录、校验、别人的订单被拒、HTML 被转义、其他顾客得到 404 且不能追加、后台和顾客端的数字、员工读取并回复、顾客看到回复且标记清除、已关闭的对话双方都被拒、重新打开、5 个对话上限、顾客和访客不能打开收件箱）。页面也在真实浏览器里看过。
+- **未覆盖：** 新回复的邮件通知、文件/图片附件，以及实时更新（要看到新消息需要刷新页面）。
+
+---
+
 ## 1.5.0 — 2026-12-17 (staff roles)
 
 ### EN
