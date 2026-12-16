@@ -22,6 +22,9 @@ public class Admin {
 
     public boolean isSuper() { return ROLE_SUPER.equals(role); }
 
+    /** For JSP pages: "super" is a Java keyword and cannot be used as an EL property name (${admin.super} fails). */
+    public boolean isSuperAdmin() { return isSuper(); }
+
     public Integer getAdminId() { return adminId; }
     public void setAdminId(Integer adminId) { this.adminId = adminId; }
     public String getAdminName() { return adminName; }

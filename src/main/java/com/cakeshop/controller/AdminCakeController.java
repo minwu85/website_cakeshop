@@ -32,7 +32,7 @@ public class AdminCakeController {
     @InitBinder("cake")
     public void allowedFields(WebDataBinder binder) {
         binder.setAllowedFields("cakeCode", "cakeName", "typeId", "price", "size", "ingredients", "allergens",
-                "description", "makeHours", "storageDays", "storageTip", "stock", "status");
+                "description", "makeHours", "storageDays", "storageTip", "stock", "stockSeen", "status");
     }
 
     @GetMapping("/admin/cakes")

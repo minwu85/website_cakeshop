@@ -81,6 +81,7 @@ public class OrderFlowDbTest {
 
         // price changes later must not touch the old order
         c.setPrice(new BigDecimal("99.00"));
+        c.setStockSeen(c.getStock()); // as the admin form sends it: stock field untouched
         cakeMapper.update(c);
         Orders again = orderService.findForUser(u.getUserId(), placed.getOrderId());
         assertEquals(0, new BigDecimal("10.00").compareTo(again.getItems().get(0).getUnitPrice()));

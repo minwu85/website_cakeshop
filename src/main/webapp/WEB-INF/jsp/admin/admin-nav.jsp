@@ -10,7 +10,7 @@
   <a href="${pageContext.request.contextPath}/admin/blogs">Blog</a>
   <a href="${pageContext.request.contextPath}/admin/team">Team</a>
   <a href="${pageContext.request.contextPath}/admin/users">Customers</a>
-  <c:if test="${sessionScope.loginAdmin.super}">
+  <c:if test="${sessionScope.loginAdmin.superAdmin}">
     <a href="${pageContext.request.contextPath}/admin/admins">Administrators</a>
     <a href="${pageContext.request.contextPath}/admin/audit">Audit log</a>
   </c:if>

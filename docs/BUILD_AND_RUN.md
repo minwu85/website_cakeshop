@@ -50,6 +50,44 @@ Get-Content sql\seed.sql   -Raw -Encoding UTF8 | & $mysql -u root -p --default-c
 Runs `ConnectionDbTest` and `OrderFlowDbTest` against the real MySQL; every test rolls back, so the data stays as it was.
 运行 `ConnectionDbTest` 和 `OrderFlowDbTest`；每个测试结束后都会回滚，数据保持原样。
 
+## 4a. A private throw-away MySQL for testing / 用于测试的独立临时 MySQL
+
+Does not touch your own MySQL80 service, needs no administrator rights and no password of yours: it uses its own data folder, port 3399 and a generated password. Stop it with `Stop-Process` when done.
+不会动你自己的 MySQL80 服务，不需要管理员权限，也不需要你的密码：它使用独立的数据目录、3399 端口和随机生成的密码。用完用 `Stop-Process` 停止。
+
+```powershell
+$base = 'D:\minwu\App\MySQL\MySQL Server 8.0'; $data = "$env:TEMP\cakeshop-mysql\data"
+& "$base\bin\mysqld.exe" --no-defaults --initialize-insecure "--basedir=$base" "--datadir=$data" --console
+# quote paths that contain spaces, otherwise Start-Process splits them:
+$srv = Start-Process "$base\bin\mysqld.exe" -WindowStyle Hidden -PassThru -ArgumentList @('--no-defaults', "--basedir=`"$base`"", "--datadir=`"$data`"", '--port=3399', '--bind-address=127.0.0.1', '--mysqlx=OFF', '--console')
+$cli = "$base\bin\mysql.exe"; $c = @('--no-defaults', '-h', '127.0.0.1', '-P', '3399', '-u', 'root')
+& $cli @c -e "source D:/minwu/Project/website_cakeshop/sql/schema.sql"
+& $cli @c -e "source D:/minwu/Project/website_cakeshop/sql/seed.sql"
+$pw = 'ck-' + [guid]::NewGuid().ToString('N').Substring(0, 16)
+& $cli @c -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$pw';"
+```
+
+Hand the connection to Maven or the dev server with ENVIRONMENT VARIABLES (not `-D...` options: `mvn.cmd` is a batch file and the `&` in the JDBC URL cuts the command line). Spring reads `JDBC_URL`, `JDBC_USERNAME`, `JDBC_PASSWORD` and `ADMIN_INIT_PASSWORD` instead of `jdbc.properties`:
+用环境变量把连接信息交给 Maven 或开发服务器（不要用 `-D...`：`mvn.cmd` 是批处理文件，JDBC 地址中的 `&` 会截断命令行）。Spring 会优先读取 `JDBC_URL`、`JDBC_USERNAME`、`JDBC_PASSWORD`、`ADMIN_INIT_PASSWORD`，而不是 `jdbc.properties`：
+
+```powershell
+$env:JDBC_URL = 'jdbc:mysql://127.0.0.1:3399/cakeshop?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true'
+$env:JDBC_USERNAME = 'root'; $env:JDBC_PASSWORD = $pw
+& $mvn -B test -Pdb
+```
+
+## 4b. Click-through of the running site / 对运行中的网站逐项点击检查
+
+`tools\clickthrough.ps1` sends real HTTP requests to `http://localhost:8080/cakeshop` and checks 67 things: public pages, English/中文, registration, sign-in, profile, address book, cart, order, demo payment, admin order handling, reviews, disabling a customer, CSRF, 404s and access rules. Start the site first (section 5a, with the same environment variables plus `$env:ADMIN_INIT_PASSWORD = '...'` for the first super admin), then:
+`tools\clickthrough.ps1` 向 `http://localhost:8080/cakeshop` 发送真实的 HTTP 请求并检查 67 项。先按 5a 启动网站（设置同样的环境变量，并用 `$env:ADMIN_INIT_PASSWORD` 创建第一个超级管理员），然后：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\clickthrough.ps1 -AdminPw '<the ADMIN_INIT_PASSWORD you used>'
+```
+
+It creates test customers and orders in the database it talks to, so use only the private database above.
+它会在所连接的数据库里创建测试顾客和订单，所以只能对上面的临时数据库使用。
+
 ## 5a. Quick start without installing Tomcat / 不安装 Tomcat 直接运行
 
 The `run` profile adds an embedded Tomcat 9 (developer use only; not in the WAR). Start it from the project folder:

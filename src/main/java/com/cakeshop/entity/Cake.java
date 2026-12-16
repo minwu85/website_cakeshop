@@ -19,6 +19,7 @@ public class Cake {
     private String storageTip;
     private String image;
     private Integer stock;
+    private Integer stockSeen; // stock value shown in the admin form; lets the update keep sales made meanwhile
     private Integer status; // 1 = listed in the shop, 0 = unlisted (hidden from customers)
     private Date createTime;
 
@@ -55,6 +56,8 @@ public class Cake {
     public void setStorageTip(String storageTip) { this.storageTip = storageTip; }
     public String getImage() { return image; }
     public void setImage(String image) { this.image = image; }
+    public Integer getStockSeen() { return stockSeen; }
+    public void setStockSeen(Integer stockSeen) { this.stockSeen = stockSeen; }
     public Integer getStock() { return stock; }
     public void setStock(Integer stock) { this.stock = stock; }
     public Integer getStatus() { return status; }

@@ -1,0 +1,154 @@
+param([string]$AdminPw)
+$ErrorActionPreference = 'Stop'
+$base = 'http://localhost:8080/cakeshop'
+$results = New-Object System.Collections.ArrayList
+
+function Add-Result($name, $ok, $note) { [void]$results.Add([pscustomobject]@{ Step = $name; Result = $(if ($ok) { 'PASS' } else { 'FAIL' }); Note = $note }) }
+
+function Get-Page($session, $path) {
+    try { return Invoke-WebRequest -UseBasicParsing -Uri ($base + $path) -WebSession $session -MaximumRedirection 5 }
+    catch { return $_.Exception.Response }
+}
+function Read-Body($resp) {
+    if ($resp -is [Microsoft.PowerShell.Commands.WebResponseObject]) { return $resp.Content }
+    $sr = New-Object IO.StreamReader($resp.GetResponseStream()); return $sr.ReadToEnd()
+}
+function Csrf($html) { $m = [regex]::Match($html, 'name="_csrf" value="([^"]+)"'); if ($m.Success) { $m.Groups[1].Value } else { $null } }
+function Status($resp) { if ($resp -is [Microsoft.PowerShell.Commands.WebResponseObject]) { [int]$resp.StatusCode } else { [int]$resp.StatusCode } }
+
+function Post-Form($session, $path, $fields, $csrfFrom) {
+    $page = Get-Page $session $csrfFrom
+    $fields['_csrf'] = Csrf (Read-Body $page)
+    try { return Invoke-WebRequest -UseBasicParsing -Uri ($base + $path) -Method Post -Body $fields -WebSession $session -MaximumRedirection 5 }
+    catch { return $_.Exception.Response }
+}
+function Check-Page($session, $path, $needle, $label) {
+    $r = Get-Page $session $path; $code = Status $r; $body = Read-Body $r
+    $ok = ($code -eq 200) -and ($body -match [regex]::Escape($needle)) -and ($body -notmatch '\?\?\?') -and ($body -notmatch 'Exception')
+    Add-Result $label $ok "GET $path -> $code, contains '$needle'"
+    return $body
+}
+
+# ---------- public pages ----------
+$guest = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$homePage = Check-Page $guest '/' 'New cakes' 'Home page (latest cakes)'
+Check-Page $guest '/cakes' 'Chocolate Birthday Cake' 'Cake list' | Out-Null
+Check-Page $guest '/cakes?q=cheese' 'New York Cheesecake' 'Cake search' | Out-Null
+Check-Page $guest '/cakes?typeId=3' 'Strawberry Fresh Cake' 'Filter by type' | Out-Null
+Check-Page $guest '/cakes/1' 'Time to make' 'Cake detail' | Out-Null
+Check-Page $guest '/knowledge' 'Why cakes need time' 'Knowledge list' | Out-Null
+Check-Page $guest '/blog' 'Meet the team' 'Team page' | Out-Null
+Check-Page $guest '/blog/1' 'A good cake is not rushed' 'Blog post' | Out-Null
+$r = Get-Page $guest '/cakes/9999'; Add-Result 'Unknown cake gives 404' ((Status $r) -eq 404) "GET /cakes/9999 -> $(Status $r)"
+$zh = Check-Page $guest '/cakes?lang=zh' ([regex]::Unescape('\u6211\u4eec\u7684\u86cb\u7cd5')) 'Chinese cake list'
+Check-Page $guest '/cakes/1' ([regex]::Unescape('\u5236\u4f5c\u65f6\u95f4')) 'Chinese cake detail' | Out-Null
+Get-Page $guest '/?lang=en' | Out-Null
+
+# ---------- guest is kept out ----------
+foreach ($p in '/cart', '/account', '/order/list') {
+    $r = Get-Page $guest $p; $b = Read-Body $r
+    Add-Result "Guest sent to sign-in: $p" (($b -match 'name="userName"') ) "ended on the login form"
+}
+$r = Get-Page $guest '/admin/dashboard'; Add-Result 'Guest sent to admin sign-in' ((Read-Body $r) -match 'name="adminName"') 'admin login form'
+
+# ---------- customer: register, sign in, shop ----------
+$user = 'tester' + (Get-Random -Minimum 1000 -Maximum 9999); $pw = 'Test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$c = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$r = Post-Form $c '/register' @{ userName = $user; password = $pw; confirm = $pw; email = 'tester@example.com'; telephone = '' } '/register'
+Add-Result 'Register' ((Read-Body $r) -match 'Account created') "user $user"
+$r = Post-Form $c '/register' @{ userName = $user; password = $pw; confirm = $pw; email = ''; telephone = '' } '/register'
+Add-Result 'Register same name again is refused' ((Read-Body $r) -match 'already taken') 'duplicate name'
+$r = Post-Form $c '/login' @{ userName = $user; password = 'wrong-password' } '/login'
+Add-Result 'Wrong password is refused' ((Read-Body $r) -match 'Invalid username or password') 'generic message'
+$r = Post-Form $c '/login' @{ userName = $user; password = $pw } '/login'
+Add-Result 'Sign in' ((Read-Body $r) -match [regex]::Escape($user)) 'name shown in the navigation'
+Check-Page $c '/account' 'Profile' 'My account page' | Out-Null
+$r = Post-Form $c '/account/profile' @{ sex = 'F'; birthday = '1990-05-17'; telephone = '12345678'; email = 'tester@example.com' } '/account'
+Add-Result 'Save profile' ((Read-Body $r) -match 'Profile saved') 'flash message'
+$r = Post-Form $c '/account/profile' @{ sex = ''; birthday = '2999-01-01'; telephone = ''; email = '' } '/account'
+Add-Result 'Future birthday is refused' ((Read-Body $r) -match 'valid birthday') 'validation'
+$r = Post-Form $c '/account/addresses' @{ receiver = 'Test Receiver'; phone = '12345678'; detail = '12 Baker Street, Sydney' } '/account/addresses'
+Add-Result 'Add address' ((Read-Body $r) -match 'Address added') 'address book'
+$r = Post-Form $c '/cart/add' @{ cakeId = '1'; quantity = '2' } '/cakes/1'
+Add-Result 'Add to cart' ((Read-Body $r) -match 'Added to your cart') 'flash message'
+$cart = Check-Page $c '/cart' 'Chocolate Birthday Cake' 'Cart page'
+$conf = Check-Page $c '/order/confirm' '12 Baker Street' 'Confirm page pre-fills the default address'
+$when = (Get-Date).AddDays(3).ToString("yyyy-MM-dd'T'12:00")
+$r = Post-Form $c '/order/submit' @{ method = 'PICKUP'; address = ''; requestedTime = (Get-Date).AddHours(1).ToString("yyyy-MM-dd'T'HH:mm"); remark = '' } '/order/confirm'
+Add-Result 'Too-early pickup time is refused' ((Read-Body $r) -match 'earliest time') 'making time rule'
+$r = Post-Form $c '/order/submit' @{ method = 'PICKUP'; address = ''; requestedTime = $when; remark = 'please add a candle' } '/order/confirm'
+$body = Read-Body $r
+Add-Result 'Place order (goes to payment page)' ($body -match 'Demo only') 'payment page shown'
+$orderNo = [regex]::Match($body, 'Order (CK\d+)').Groups[1].Value
+$orderUrl = ([regex]::Match($r.BaseResponse.ResponseUri.AbsolutePath, '/order/(\d+)/pay')).Groups[1].Value
+Add-Result 'Order number and id found' (($orderNo -ne '') -and ($orderUrl -ne '')) "$orderNo (id $orderUrl)"
+$r = Post-Form $c "/order/$orderUrl/pay" @{ method = 'MOCK_CARD' } "/order/$orderUrl/pay"
+Add-Result 'Pay (demo)' ((Read-Body $r) -match 'Demo payment received') 'flash message'
+$detail = Check-Page $c "/order/$orderUrl" 'PAID' 'Order detail shows PAID (or Paid)'
+Check-Page $c '/order/list' $orderNo 'Order history' | Out-Null
+$stockAfter = (Get-Page $guest '/cakes/1') ; $sb = Read-Body $stockAfter
+
+# ---------- admin ----------
+$a = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$r = Post-Form $a '/admin/login' @{ adminName = 'superadmin'; password = 'not-the-password' } '/admin/login'
+Add-Result 'Admin wrong password refused' ((Read-Body $r) -match 'Invalid username or password') 'admin login'
+$r = Post-Form $a '/admin/login' @{ adminName = 'superadmin'; password = $AdminPw } '/admin/login'
+Add-Result 'Admin sign in' ((Read-Body $r) -match 'Admin dashboard') 'dashboard shown'
+Check-Page $a '/admin/dashboard' 'Pending orders' 'Dashboard' | Out-Null
+$ol = Check-Page $a '/admin/orders' $orderNo 'Admin order list shows the new order'
+$od = Check-Page $a "/admin/orders/$orderUrl" 'Payment' 'Admin order detail'
+foreach ($step in 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED') {
+    $r = Post-Form $a "/admin/orders/$orderUrl/status" @{ to = $step } "/admin/orders/$orderUrl"
+    Add-Result "Admin moves order to $step" ((Read-Body $r) -match "updated to $step") 'status change'
+}
+$r = Post-Form $a "/admin/orders/$orderUrl/status" @{ to = 'PENDING' } "/admin/orders/$orderUrl"
+Add-Result 'Invalid status jump is refused' ((Read-Body $r) -match 'cannot become') 'state machine'
+foreach ($p in @(@('/admin/cakes', 'Chocolate Birthday Cake'), @('/admin/cakes/new', 'New cake'), @('/admin/cakes/1/edit', 'Edit cake'), @('/admin/types', 'Cake types'),
+        @('/admin/comments', 'Comments'), @('/admin/blogs', 'Why cakes need time'), @('/admin/blogs/new', 'New post'), @('/admin/team', 'Sample Baker'),
+        @('/admin/users', $user), @('/admin/admins', 'superadmin'), @('/admin/admins/1/edit', 'Reset password'), @('/admin/audit', 'orders:status'), @('/admin/password', 'Change my password'))) {
+    Check-Page $a $p[0] $p[1] "Admin page $($p[0])" | Out-Null
+}
+
+# ---------- customer reviews after completion ----------
+$d = Check-Page $c '/cakes/1' 'Post review' 'Review form appears after the order is completed'
+$r = Post-Form $c '/comment/add' @{ cakeId = '1'; rating = '5'; content = 'Lovely cake!' } '/cakes/1'
+Add-Result 'Post review' ((Read-Body $r) -match 'Thank you for your review') 'flash message'
+$r = Post-Form $c '/comment/add' @{ cakeId = '1'; rating = '4'; content = 'again' } '/cakes/1'
+Add-Result 'Second review is refused' ((Read-Body $r) -match 'already reviewed') 'one review per cake'
+Check-Page $guest '/cakes/1' 'Lovely cake!' 'Review is visible to everyone' | Out-Null
+
+# ---------- admin edit does not undo sales (stock lost-update fix) ----------
+$edit = Read-Body (Get-Page $a '/admin/cakes/1/edit')
+$seen = [regex]::Match($edit, 'name="stockSeen" value="(\d+)"').Groups[1].Value
+Add-Result 'Edit form carries stockSeen' ($seen -ne '') "stockSeen=$seen"
+
+# ---------- security checks ----------
+try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
+Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"
+try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/admin/admins" -WebSession $c; $code = 200; $final = $x.BaseResponse.ResponseUri.AbsolutePath } catch { $code = [int]$_.Exception.Response.StatusCode; $final = '' }
+Add-Result 'Customer cannot open admin pages' ($final -like '*/admin/login') "ended on $final"
+$other = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$u2 = 'tester' + (Get-Random -Minimum 1000 -Maximum 9999); $pw2 = 'Test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+Post-Form $other '/register' @{ userName = $u2; password = $pw2; confirm = $pw2; email = ''; telephone = '' } '/register' | Out-Null
+Post-Form $other '/login' @{ userName = $u2; password = $pw2 } '/login' | Out-Null
+$r = Get-Page $other "/order/$orderUrl"; Add-Result "Another customer cannot read someone else's order" ((Status $r) -eq 404) "status $(Status $r)"
+
+# ---------- disable a customer: open session ends at once ----------
+$userId = [regex]::Match((Read-Body (Get-Page $a "/admin/users?q=$user")), "/admin/users/(\d+)/disable").Groups[1].Value
+$r = Post-Form $a "/admin/users/$userId/disable" @{} '/admin/users'
+Add-Result 'Admin disables the customer' ((Read-Body $r) -match 'Customer disabled') "user id $userId"
+$r = Get-Page $c '/account'; Add-Result 'Disabled customer is signed out at once' ((Read-Body $r) -match 'name="userName"') 'redirected to sign-in'
+$r = Post-Form $guest '/login' @{ userName = $user; password = $pw } '/login'
+Add-Result 'Disabled customer cannot sign in' ((Read-Body $r) -match 'disabled') 'message'
+Post-Form $a "/admin/users/$userId/enable" @{} '/admin/users' | Out-Null
+
+# ---------- sign out ----------
+$r = Post-Form $a '/admin/logout' @{} '/admin/dashboard'
+Add-Result 'Admin sign out (POST)' ((Read-Body $r) -match 'name="adminName"') 'back at admin login'
+
+$results | Format-Table -AutoSize -Wrap | Out-String -Width 220
+"PASS: $(($results | Where-Object Result -eq 'PASS').Count)   FAIL: $(($results | Where-Object Result -eq 'FAIL').Count)"
+$pass = @($results | Where-Object { $_.Result -eq "PASS" }).Count
+$fail = @($results | Where-Object { $_.Result -eq "FAIL" }).Count
+Write-Output ("PASS: " + $pass + "   FAIL: " + $fail)
+

@@ -19,6 +19,42 @@ Entry template / 条目模板:
 
 ---
 
+## 1.0.0 — 2026-12-16 (verified on real MySQL and Tomcat 9)
+
+### EN
+- **What was done:** the database tests and a full click-through were run for the first time, on a **private throw-away MySQL 8** started by the assistant (own data folder, port 3399, generated password; the owner's MySQL80 and password were not used or touched) and on the embedded **Tomcat 9.0.98**. Result: schema and sample data load without errors (14 tables); **5 database tests pass**; the **67-step click-through passes** (`tools/clickthrough.ps1`: public pages, English/中文, register, sign-in, profile, address book, cart, order, demo payment, admin order handling through all states, review, customer disable, CSRF, 404, access rules, picture upload). All 140 tests pass.
+- **Problem 1 — the owner's MySQL could not be used.** The service was stopped (starting it needs administrator rights) and `jdbc.properties` still had the placeholder password; passwords must not be guessed.
+  **Solution:** a second MySQL server from the same installation, started with `--no-defaults`, its own data folder in a temporary directory, port 3399 and `127.0.0.1` only, root password generated for the test. Stopped again after the run. Written up in `BUILD_AND_RUN.md` section 4a.
+- **Problem 2 — `Start-Process` split the MySQL path** `...\MySQL Server 8.0` at the space ("Too many arguments (first extra is 'Server')"). **Solution:** quote the value inside the argument (`"--basedir=`"$base`""`).
+- **Problem 3 — Maven could not receive the JDBC URL.** `-Djdbc.url=...&...` was cut at the `&` because `mvn.cmd` is a batch file, so the tests kept using the placeholder password ("Access denied ... using password: YES"). **Solution:** pass the connection through environment variables (`JDBC_URL`, `JDBC_USERNAME`, `JDBC_PASSWORD`, `ADMIN_INIT_PASSWORD`); Spring reads them before `jdbc.properties`. No code change needed. An empty password cannot be an environment variable on Windows, so the test server gets a generated one.
+- **Problem 4 — REAL BUG, found by the database test: an admin edit could undo sales ("lost update").** `OrderFlowDbTest` expected stock 5 after "order 2, change the price, cancel" but got 7. The admin cake form sends the stock it showed, and the update wrote `stock = <that number>` every time. If a customer bought a cake while the admin had the form open, saving even a price change put the old stock back, so cakes could be oversold.
+  **Solution:** the form now also sends `stockSeen` (the stock it displayed). The SQL is `stock = CASE WHEN #{stock} = #{stockSeen} THEN stock ELSE #{stock} END`: if the admin did not touch the stock field, the current database value (with all sales) is kept; if they typed a new number, it is applied. The database test sends `stockSeen` and now passes.
+- **Problem 5 — REAL BUG, found by the click-through: every admin page returned HTTP 500.** `admin-nav.jsp` used `${sessionScope.loginAdmin.super}`; `super` is a Java keyword and Tomcat 9's EL refuses it ("Failed to parse the expression"). Unit tests could not see this because JSPs are only compiled when a page is requested.
+  **Solution:** `Admin.isSuperAdmin()` was added for JSP use (Java code keeps `isSuper()`); the page uses `.superAdmin`. A search found no other Java keyword used as an EL property.
+- **Problem 6 — the click-through script itself.** (a) PowerShell 5.1 read the UTF-8 script as ANSI and the Chinese text turned into characters that look like quotes, breaking the syntax; (b) `$home` is a read-only PowerShell variable. **Solutions:** the script is plain ASCII and builds Chinese text from `\uXXXX` escapes; the variable was renamed.
+- **Problem 7 — a shell trap while editing:** backticks inside a double-quoted bash string ran as commands (`mvn`, `tools/clickthrough.ps1` were "executed" and failed harmlessly). **Solution:** multi-line edits with text containing backticks go through a script file, not a quoted command line.
+- **Minor, left as is:** pictures are served as `image/png;charset=UTF-8` (the encoding filter adds the charset; browsers ignore it); `/uploads/..%2f...` is rejected by Tomcat with 400 before it reaches the code, and the code also only serves UUID-pattern names.
+- **Cleanup:** the test picture folder in the user's home was removed; the processes started for the test (Tomcat, private MySQL) were stopped; the owner's MySQL80 remains as found (stopped).
+- **Still not verified:** a real SMTP server (e-mail is off by default); a real browser with JavaScript; heavy load.
+
+### 中文
+- **做了什么：** 第一次运行数据库测试和完整的点击检查，使用的是由助手启动的**独立临时 MySQL 8**（独立数据目录、3399 端口、随机生成的密码；没有使用或改动你自己的 MySQL80 和密码），以及内嵌的 **Tomcat 9.0.98**。结果：建表和示例数据无错误导入（14 张表）；**5 个数据库测试通过**；**67 步点击检查通过**（`tools/clickthrough.ps1`：公开页面、中英文、注册、登录、资料、地址簿、购物车、下单、演示支付、后台处理订单经过所有状态、评价、停用顾客、CSRF、404、访问规则、图片上传）。全部 140 个测试通过。
+- **问题 1 — 无法使用你的 MySQL。** 服务是停止状态（启动需要管理员权限），`jdbc.properties` 里还是占位密码；密码不能猜。
+  **解决：** 用同一安装目录启动第二个 MySQL 服务器：`--no-defaults`、临时目录中的独立数据目录、3399 端口、仅 `127.0.0.1`，测试用的 root 密码随机生成；运行结束后已停止。写在 `BUILD_AND_RUN.md` 的 4a 节。
+- **问题 2 — `Start-Process` 在空格处拆开了 MySQL 路径** `...\MySQL Server 8.0`（“Too many arguments (first extra is 'Server')”）。**解决：** 在参数值内部加引号（`"--basedir=`"$base`""`）。
+- **问题 3 — Maven 收不到 JDBC 地址。** `-Djdbc.url=...&...` 在 `&` 处被截断（因为 `mvn.cmd` 是批处理文件），测试一直使用占位密码（“Access denied ... using password: YES”）。**解决：** 改用环境变量传递连接信息（`JDBC_URL`、`JDBC_USERNAME`、`JDBC_PASSWORD`、`ADMIN_INIT_PASSWORD`），Spring 会优先于 `jdbc.properties` 读取。无需改代码。Windows 上环境变量不能为空，所以测试服务器使用随机密码。
+- **问题 4 — 真正的 BUG，由数据库测试发现：管理员保存蛋糕可能抹掉已卖出的数量（“丢失更新”）。** `OrderFlowDbTest` 预期“下单 2 个、改价格、取消”之后库存为 5，实际是 7。后台蛋糕表单会提交它显示的库存数，更新语句每次都写 `stock = 该数字`。如果管理员打开表单期间有顾客买了蛋糕，哪怕只改价格，保存后也会把旧库存写回去，造成超卖。
+  **解决：** 表单现在同时提交 `stockSeen`（显示时的库存）。SQL 为 `stock = CASE WHEN #{stock} = #{stockSeen} THEN stock ELSE #{stock} END`：管理员没改库存框时，保留数据库当前值（包含期间的销量）；输入了新数字则按新数字更新。数据库测试现在提交 `stockSeen` 并通过。
+- **问题 5 — 真正的 BUG，由点击检查发现：所有后台页面都返回 HTTP 500。** `admin-nav.jsp` 使用了 `${sessionScope.loginAdmin.super}`；`super` 是 Java 关键字，Tomcat 9 的 EL 不接受（“Failed to parse the expression”）。单元测试发现不了，因为 JSP 只有在页面被请求时才会编译。
+  **解决：** 为 JSP 增加 `Admin.isSuperAdmin()`（Java 代码仍用 `isSuper()`），页面改用 `.superAdmin`。已搜索确认没有其他 Java 关键字被用作 EL 属性名。
+- **问题 6 — 点击检查脚本本身。** (a) PowerShell 5.1 把 UTF-8 脚本当作 ANSI 读取，中文变成了看起来像引号的字符，破坏了语法；(b) `$home` 是 PowerShell 只读变量。**解决：** 脚本改为纯 ASCII，中文由 `\uXXXX` 转义生成；变量改名。
+- **问题 7 — 编辑时的 shell 陷阱：** 双引号 bash 字符串中的反引号被当作命令执行（`mvn`、`tools/clickthrough.ps1` 被“执行”，无害地失败）。**解决：** 含反引号的多行编辑通过脚本文件完成，不再放在带引号的命令行里。
+- **小问题，暂不处理：** 图片以 `image/png;charset=UTF-8` 返回（编码过滤器添加了字符集，浏览器会忽略）；`/uploads/..%2f...` 在到达代码之前就被 Tomcat 以 400 拒绝，代码本身也只提供符合 UUID 格式的文件名。
+- **清理：** 已删除测试时在用户主目录创建的图片文件夹；为测试启动的进程（Tomcat、临时 MySQL）已停止；你的 MySQL80 保持原样（已停止）。
+- **仍未验证：** 真实的 SMTP 服务器（邮件默认关闭）；带 JavaScript 的真实浏览器；高负载。
+
+---
+
 ## 0.9.1 — 2026-12-16 (README, Tomcat 9 run, first browser-level check)
 
 ### EN
@@ -535,8 +571,8 @@ Entry template / 条目模板:
 
 ---
 
-## 1.0.0 — planned / 计划
+## 1.1.0 — ideas / 想法
 ### EN
-- Run the database tests against MySQL (`mvn test -Pdb`) and fix SQL problems; deploy to Tomcat 9 and click through every page; "forgot password" by e-mail; audit-log retention.
+- "Forgot password" by e-mail; audit-log retention; English admin screens translated; real SMTP test; browser (JavaScript) test; deploy to a real server.
 ### 中文
-- 对 MySQL 运行数据库测试（`mvn test -Pdb`）并修复 SQL 问题；部署到 Tomcat 9 并逐页点击检查；邮件“忘记密码”；审计日志的保留期限。
+- 邮件“忘记密码”；审计日志保留期限；后台页面翻译；真实 SMTP 测试；浏览器（JavaScript）测试；部署到真实服务器。

@@ -53,7 +53,10 @@
       cake_code = #{cakeCode}, cake_name = #{cakeName}, type_id = #{typeId}, price = #{price},
       size = #{size}, ingredients = #{ingredients}, allergens = #{allergens}, description = #{description},
       make_hours = #{makeHours}, storage_days = #{storageDays}, storage_tip = #{storageTip},
-      stock = #{stock}, status = #{status}
+      <!-- stock: only overwrite it when the admin really changed the number; otherwise keep the current DB value,
+           so a price edit cannot undo sales made while the form was open -->
+      stock = <choose><when test="stockSeen != null">CASE WHEN #{stock} = #{stockSeen} THEN stock ELSE #{stock} END</when><otherwise>#{stock}</otherwise></choose>,
+      status = #{status}
       <if test="image != null">, image = #{image}</if>
     WHERE cake_id = #{cakeId}
   </update>

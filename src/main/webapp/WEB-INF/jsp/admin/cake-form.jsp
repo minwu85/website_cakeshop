@@ -28,7 +28,8 @@
     <div class="col-md-2"><label class="form-label">Keeps (days)</label>
       <input class="form-control" name="storageDays" type="number" min="0" max="365" value="<c:out value='${cake.storageDays}'/>" required></div>
     <div class="col-md-2"><label class="form-label">Stock</label>
-      <input class="form-control" name="stock" type="number" min="0" value="<c:out value='${cake.stock}'/>" required></div>
+      <input class="form-control" name="stock" type="number" min="0" value="<c:out value='${cake.stock}'/>" required>
+      <c:if test="${isEdit}"><input type="hidden" name="stockSeen" value="<c:out value='${empty cake.stockSeen ? cake.stock : cake.stockSeen}'/>"></c:if></div>
     <div class="col-12"><label class="form-label">Ingredients</label>
       <textarea class="form-control" name="ingredients" rows="2" maxlength="2000"><c:out value="${cake.ingredients}"/></textarea></div>
     <div class="col-12"><label class="form-label">Allergens</label>
