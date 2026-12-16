@@ -162,6 +162,24 @@ public class AdminService {
         adminMapper.updatePassword(adminId, encoder.encode(newPassword));
     }
 
+    @Transactional
+    public void updateOwnProfile(Integer adminId, String realName, String telephone, String email) {
+        Admin me = mustExist(adminId);
+        if (me.getStatus() == null || me.getStatus() != 1) {
+            throw new BusinessException("Please sign in again.");
+        }
+        Admin a = new Admin();
+        a.setAdminId(adminId);
+        fillProfile(a, realName, telephone, email, null);
+        adminMapper.updateOwnProfile(a);
+    }
+
+    public Admin findSelf(Integer adminId) {
+        Admin a = mustExist(adminId);
+        a.setAdminPwd(null);
+        return a;
+    }
+
     // ---------- helpers ----------
 
     private void requireSuper(Integer actorId) {
@@ -194,7 +212,8 @@ public class AdminService {
     }
 
     private static void checkRole(String role) {
-        if (!Admin.ROLE_SUPER.equals(role) && !Admin.ROLE_NORMAL.equals(role)) {
+        if (!Admin.ROLE_SUPER.equals(role) && !Admin.ROLE_MANAGER.equals(role) && !Admin.ROLE_STAFF.equals(role)
+                && !Admin.ROLE_NORMAL.equals(role)) {
             throw new BusinessException("Please choose a role.");
         }
     }

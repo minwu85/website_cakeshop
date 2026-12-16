@@ -19,6 +19,34 @@ Entry template / 条目模板:
 
 ---
 
+## 1.5.0 — 2026-12-17 (staff roles)
+
+### EN
+- **Main changes:** the back office now has **three roles** instead of two: **Super admin** (everything, incl. staff accounts and the audit log), **Manager** (the whole shop: products, customers, reviews, content, orders, custom requests — but not staff accounts or the audit log) and **Staff** (only the daily work: dashboard, orders, custom cake requests, own profile and password). The admin menu shows only what the signed-in role may open and names the role next to the user name; the dashboard hides product links and the "New cake" button from Staff. New page **My profile** (real name, e-mail, phone) for every admin. New staff accounts default to the least powerful role (Staff). Old "Normal" admins become Managers (same access as before; `sql/migrations/1.5.0.sql`).
+- **How it is built:** one pure class, `AdminPermissions`, holds the permission table (which role may open which URL area); `AdminRoleInterceptor` applies it to every `/admin/**` request right after the "is this admin still active" check, which re-reads the admin from the database each time. So a promotion, demotion or disabling takes effect on the very next click, with no new sign-in.
+- **Problem 1 (security) — hiding a menu item is not protection.** A Staff member could still type `/admin/cakes` or post a form to `/admin/cakes/bulk`. **Solution:** the rule is enforced on the server for every URL, not in the menu; unit tests and the click-through check 9 forbidden pages and a POST with a valid form token (all answer 403).
+- **Problem 2 (security) — look-alike and disguised addresses.** A prefix test like "starts with /admin/orders" would also let `/admin/orders-export` through, and tricks such as `//`, `;x=`, `%63akes` or `/orders/../cakes` could slip past a naive check. **Solution:** only whole path segments match (`/admin/orders` and `/admin/orders/...`, not `/admin/ordersx`); the path is read with Spring's `UrlPathHelper` (decodes, removes `;` parameters and doubled slashes); and paths containing `.` or `..` segments are refused outright. Tomcat already removes dot segments, but the table does not depend on that. A first unit test failed on exactly the dot-segment case and led to this extra rule.
+- **Problem 3 — an unknown or empty role must get nothing.** **Solution:** the table is "deny by default": only SUPER, MANAGER (and the old NORMAL) and STAFF get access; any other value, or no admin at all, gets 403 (tested).
+- **Problem 4 — an admin must not be able to promote themself through the profile page.** The old "edit admin" update also writes the role. **Solution:** the profile page uses a separate statement (`updateOwnProfile`) that can only change name, phone and e-mail; a unit test proves the role and status are not part of it, and a disabled admin cannot save at all.
+- **Problem 5 (found by the click-through) — the dashboard still showed product links to Staff** (low-stock list, "New cake" button, customers/products KPI cards), which would only lead to a 403 page. **Solution:** those parts are hidden for Staff; the low-stock names stay visible but without links. The automatic check "Staff menu has no products or staff accounts" failed first and showed this.
+- **Problem 6 — the old click-through is not repeatable on the same data.** Re-running it on a database that already had a run failed the "old stock number" check, because the stock was no longer the number the script expects. **Solution:** not a code bug; run it on fresh demo data (`run-site.ps1` after deleting `.demo-db`), now stated here. Making the script self-resetting would be a possible later improvement.
+- **Verified:** 182 unit tests (7 new for the permission table and interceptor, 3 for the profile and the roles); click-through **156 checks, 0 failed** on fresh data (33 new: Super adds Staff and Manager, unknown role refused, Staff menu and allowed pages, 9 refused pages, POST refused with a valid token, path trick, profile save and bad e-mail, Manager allowed/refused pages, promotion and demotion effective at once, disabled staff signed out at once, audit log entry). The profile page and menu were looked at in a real browser.
+- **Not covered:** per-person permission switches (roles are fixed), and Staff cannot see customers' contact details outside of an order's own page — a deliberate limit.
+
+### 中文
+- **主要改动：** 后台现在有**三种角色**，不再只有两种：**超级管理员**（一切，包括员工账号和审计日志）、**经理**（整个商店：商品、顾客、评价、内容、订单、定制申请——但不能管理员工账号和看审计日志）和**员工**（只做日常工作：仪表盘、订单、定制蛋糕申请、自己的资料和密码）。后台菜单只显示当前角色可以打开的内容，并在用户名旁边标明角色；仪表盘对员工隐藏商品链接和“New cake”按钮。所有管理员都有新的**我的资料**页面（姓名、邮箱、电话）。新建的员工账号默认是权限最小的角色（员工）。旧的“普通管理员”变成经理（权限与以前相同；见 `sql/migrations/1.5.0.sql`）。
+- **实现方式：** 一个纯逻辑的类 `AdminPermissions` 保存权限表（哪个角色可以打开哪个地址区域）；`AdminRoleInterceptor` 在“该管理员是否仍然有效”的检查之后，对每个 `/admin/**` 请求应用它，而那个检查每次都会从数据库重新读取管理员。所以升级、降级或禁用在下一次点击就生效，不需要重新登录。
+- **问题 1（安全）— 隐藏菜单项不等于保护。** 员工仍然可以手动输入 `/admin/cakes`，或者向 `/admin/cakes/bulk` 提交表单。**解决：** 规则在服务器上对每个地址强制执行，而不是只在菜单里；单元测试和点击检查验证了 9 个被禁止的页面，以及带有效表单令牌的 POST（全部返回 403）。
+- **问题 2（安全）— 相似地址和伪装地址。** 像“以 /admin/orders 开头”这样的前缀判断也会放行 `/admin/orders-export`，而 `//`、`;x=`、`%63akes`、`/orders/../cakes` 这类花招可能绕过简单的检查。**解决：** 只匹配完整的路径段（`/admin/orders` 和 `/admin/orders/...`，不包括 `/admin/ordersx`）；用 Spring 的 `UrlPathHelper` 读取路径（它会解码、去掉 `;` 参数和重复的斜杠）；含 `.` 或 `..` 段的路径直接拒绝。Tomcat 本来就会去掉点段，但权限表不依赖这一点。第一版单元测试正是在点段这一项失败，才有了这条额外规则。
+- **问题 3 — 未知或空的角色什么都不能做。** **解决：** 权限表是“默认拒绝”：只有 SUPER、MANAGER（以及旧的 NORMAL）和 STAFF 有权限；其他值，或根本没有管理员，都返回 403（已测试）。
+- **问题 4 — 管理员不能通过资料页提升自己的权限。** 旧的“编辑管理员”更新语句也会写入角色。**解决：** 资料页使用单独的语句（`updateOwnProfile`），只能修改姓名、电话和邮箱；单元测试证明角色和状态不在其中，被禁用的管理员也无法保存。
+- **问题 5（点击检查发现）— 仪表盘仍向员工显示商品链接**（低库存列表、“New cake”按钮、顾客/商品指标卡），点进去只会得到 403 页面。**解决：** 这些部分对员工隐藏；低库存名称仍可见，但没有链接。自动检查“员工菜单没有商品和员工账号”最先失败，才暴露了这个问题。
+- **问题 6 — 旧的点击检查不能在同一份数据上重复运行。** 在已经跑过一次的数据库上再跑，会在“旧库存数字”检查上失败，因为库存已不是脚本预期的数字。**解决：** 这不是代码缺陷；请在全新的演示数据上运行（删除 `.demo-db` 后用 `run-site.ps1`），现已在此说明。以后可以让脚本自己重置数据。
+- **已验证：** 182 个单元测试（权限表和拦截器新增 7 个，资料页和角色新增 3 个）；在全新数据上点击检查 **156 项，0 项失败**（新增 33 项：超级管理员添加员工和经理、未知角色被拒、员工菜单和允许的页面、9 个被拒页面、带有效令牌的 POST 被拒、路径花招、保存资料和错误邮箱、经理允许/被拒的页面、升级和降级立即生效、被禁用的员工立即登出、审计日志记录）。资料页和菜单也在真实浏览器里看过。
+- **未覆盖：** 按个人设置权限开关（角色是固定的），以及员工在订单页面之外看不到顾客联系方式——这是有意的限制。
+
+---
+
 ## 1.4.0 — 2026-12-17 (custom cake orders)
 
 ### EN

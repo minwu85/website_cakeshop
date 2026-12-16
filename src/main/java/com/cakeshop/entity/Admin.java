@@ -4,6 +4,9 @@ import java.util.Date;
 
 public class Admin {
     public static final String ROLE_SUPER = "SUPER";
+    public static final String ROLE_MANAGER = "MANAGER";
+    public static final String ROLE_STAFF = "STAFF";
+    /** Before 1.5.0 the second role was called NORMAL; it is treated as MANAGER. */
     public static final String ROLE_NORMAL = "NORMAL";
 
     private Integer adminId;
@@ -19,6 +22,12 @@ public class Admin {
     private String role;
     private Integer status;
     private Date createTime;
+
+    /** Super admin or manager (or the old NORMAL role): may use the whole shop back office except staff accounts and audit log. */
+    public boolean isManagerUp() { return isSuper() || ROLE_MANAGER.equals(role) || ROLE_NORMAL.equals(role); }
+
+    /** Short role name for the admin menu. */
+    public String getRoleLabel() { return isSuper() ? "Super admin" : ROLE_STAFF.equals(role) ? "Staff" : "Manager"; }
 
     public boolean isSuper() { return ROLE_SUPER.equals(role); }
 

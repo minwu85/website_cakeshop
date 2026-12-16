@@ -27,6 +27,11 @@
     WHERE admin_id = #{adminId}
   </update>
 
+  <update id="updateOwnProfile">
+    UPDATE admin SET real_name = #{realName}, telephone = #{telephone}, email = #{email}
+    WHERE admin_id = #{adminId}
+  </update>
+
   <update id="updatePassword">
     UPDATE admin SET admin_pwd = #{hash} WHERE admin_id = #{adminId}
   </update>

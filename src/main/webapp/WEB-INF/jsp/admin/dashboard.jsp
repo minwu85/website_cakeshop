@@ -12,7 +12,7 @@
     <div class="text-muted">Here is how the shop is doing. Role: <strong><c:out value="${sessionScope.loginAdmin.role}"/></strong></div>
   </div>
   <div class="d-flex gap-2">
-    <a class="btn btn-berry btn-sm" href="${ctx}/admin/cakes/new">+ New cake</a>
+    <c:if test="${sessionScope.loginAdmin.managerUp}"><a class="btn btn-berry btn-sm" href="${ctx}/admin/cakes/new">+ New cake</a></c:if>
     <a class="btn btn-outline-secondary btn-sm" href="${ctx}/admin/orders?status=PENDING">Orders waiting</a>
   </div>
 </div>
@@ -26,6 +26,7 @@
     <div class="value"><c:out value="${kpi.pending}"/></div><div class="hint">pending orders</div></div></a></div>
   <div class="col-6 col-lg-4 col-xl-2"><div class="kpi"><span class="ico">&#127942;</span><div class="label">Revenue</div>
     <div class="value">$<fmt:formatNumber value="${kpi.revenueTotal}" pattern="#,##0"/></div><div class="hint">completed orders</div></div></div>
+  <c:if test="${sessionScope.loginAdmin.managerUp}">
   <div class="col-6 col-lg-4 col-xl-2"><a class="text-decoration-none" href="${ctx}/admin/users"><div class="kpi"><span class="ico">&#128101;</span><div class="label">Customers</div>
     <div class="value"><c:out value="${kpi.customers}"/></div><div class="hint">+<c:out value="${kpi.newCustomers7d}"/> in 7 days</div></div></a></div>
   <div class="col-6 col-lg-4 col-xl-2"><a class="text-decoration-none" href="${ctx}/admin/cakes"><div class="kpi"><span class="ico">&#127874;</span><div class="label">Cakes on sale</div>
@@ -33,6 +34,7 @@
   <div class="col-6 col-lg-4 col-xl-2"><a class="text-decoration-none" href="${ctx}/admin/cakes">
     <div class="kpi ${kpi.lowStock > 0 ? 'warn' : ''}"><span class="ico">&#128230;</span><div class="label">Low stock</div>
     <div class="value"><c:out value="${kpi.lowStock}"/></div><div class="hint">3 or fewer left</div></div></a></div>
+  </c:if>
 </div>
 
 <div class="row g-3 mb-3">
@@ -102,7 +104,7 @@
       <h2 class="h6 text-uppercase text-muted mb-2" style="letter-spacing:.08em">Running low</h2>
       <c:forEach var="c" items="${lowStock}">
         <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-          <a href="${ctx}/admin/cakes/${c.cakeId}/edit"><c:out value="${c.cakeName}"/></a>
+          <c:choose><c:when test="${sessionScope.loginAdmin.managerUp}"><a href="${ctx}/admin/cakes/${c.cakeId}/edit"><c:out value="${c.cakeName}"/></a></c:when><c:otherwise><c:out value="${c.cakeName}"/></c:otherwise></c:choose>
           <span class="badge ${c.stock == 0 ? 'badge-soldout' : 'st-pending'}"><c:out value="${c.stock}"/> left</span>
         </div>
       </c:forEach>

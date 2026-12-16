@@ -166,4 +166,32 @@ public class AdminServiceTest {
         Admin a = service.find(1, 2);
         assertNull(a.getAdminPwd());
     }
+
+    @Test
+    public void allThreeRolesCanBeAssignedAndOthersCannot() {
+        for (String role : new String[]{"SUPER", "MANAGER", "STAFF"}) {
+            service.create(1, "u" + role.toLowerCase(), "longpassword", "", "", role);
+        }
+        assertRejected(() -> service.create(1, "rooty", "longpassword", "", "", "ROOT"));
+        assertRejected(() -> service.create(1, "rooty", "longpassword", "", "", ""));
+    }
+
+    @Test
+    public void ownProfileChangesOnlyNamePhoneAndEmail() {
+        service.updateOwnProfile(2, " Sam Lee ", "+1 555 1234", "sam@example.com");
+        ArgumentCaptor<Admin> c = ArgumentCaptor.forClass(Admin.class);
+        verify(mapper).updateOwnProfile(c.capture());
+        assertEquals("Sam Lee", c.getValue().getRealName());
+        assertEquals("sam@example.com", c.getValue().getEmail());
+        assertNull(c.getValue().getRole());   // the role is not part of this update
+        verify(mapper, never()).updateProfile(any());
+        assertRejected(() -> service.updateOwnProfile(2, "", "", "not-mail"));
+        assertRejected(() -> service.updateOwnProfile(2, "", "abc", ""));
+    }
+
+    @Test
+    public void disabledAdminCannotEditOwnProfile() {
+        stub(9, Admin.ROLE_STAFF, 0);
+        assertRejected(() -> service.updateOwnProfile(9, "X", "", ""));
+    }
 }

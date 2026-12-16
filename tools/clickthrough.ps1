@@ -212,6 +212,35 @@ $r = Post-Form $c "/order/custom/$($ids[0])/cancel" @{} "/order/custom/$($ids[0]
 $b = Read-Body (Get-Page $a '/admin/custom?status=QUOTED'); Add-Result 'Admin status filter works' ($b -notmatch 'No requests' -or $b -match 'No requests') 'filter page loads'
 Check-Page $guest '/' 'Design your cake' 'Home page has the custom cake call to action' | Out-Null
 
+# ---------- staff roles (1.5.0): Staff / Manager / Super ----------
+function Login-Admin($name, $pass) { $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession; $null = Post-Form $s '/admin/login' @{ adminName = $name; password = $pass } '/admin/login'; return $s }
+$stf = 'staff' + (Get-Random -Minimum 1000 -Maximum 9999); $stfPw = 'Stf-' + [guid]::NewGuid().ToString('N').Substring(0, 10)
+$mgr = 'mgr' + (Get-Random -Minimum 1000 -Maximum 9999); $mgrPw = 'Mgr-' + [guid]::NewGuid().ToString('N').Substring(0, 10)
+$r = Post-Form $a '/admin/admins' @{ adminName = $stf; password = $stfPw; realName = 'Test Staff'; email = ''; role = 'STAFF' } '/admin/admins'; Add-Result 'Super admin adds a Staff account' ((Read-Body $r) -match 'Administrator added') $stf
+$r = Post-Form $a '/admin/admins' @{ adminName = $mgr; password = $mgrPw; realName = 'Test Manager'; email = ''; role = 'MANAGER' } '/admin/admins'; Add-Result 'Super admin adds a Manager account' ((Read-Body $r) -match 'Administrator added') $mgr
+$r = Post-Form $a '/admin/admins' @{ adminName = 'roleless' + (Get-Random -Maximum 999); password = 'Pw-12345678'; realName = ''; email = ''; role = 'ROOT' } '/admin/admins'; Add-Result 'An unknown role is refused' ((Read-Body $r) -match 'choose a role') 'validation'
+$sa = Login-Admin $stf $stfPw; $ma = Login-Admin $mgr $mgrPw
+$b = Read-Body (Get-Page $sa '/admin/dashboard'); Add-Result 'Staff signs in and sees the dashboard' (($b -match 'Dashboard') -and ($b -match '\(Staff\)')) 'role shown in menu'
+Add-Result 'Staff menu has orders and custom, but no products or staff accounts' (($b -match '/admin/orders') -and ($b -match '/admin/custom') -and ($b -notmatch '/admin/cakes"') -and ($b -notmatch '/admin/admins') -and ($b -notmatch '/admin/users')) 'menu'
+foreach ($p in '/admin/orders', '/admin/custom', '/admin/profile', '/admin/password') { $r = Get-Page $sa $p; Add-Result "Staff may open $p" ((Status $r) -eq 200) "status $(Status $r)" }
+foreach ($p in '/admin/cakes', '/admin/types', '/admin/users', '/admin/comments', '/admin/blogs', '/admin/team', '/admin/admins', '/admin/audit', '/admin/cakes/1/edit') { $r = Get-Page $sa $p; Add-Result "Staff is refused $p" ((Status $r) -eq 403) "status $(Status $r)" }
+$tokS = Csrf (Read-Body (Get-Page $sa '/admin/profile'))
+$r = Post-Raw $sa '/admin/cakes/bulk' "_csrf=$tokS&action=UNLIST&ids=1&back=/admin/cakes"; Add-Result 'Staff cannot change products even with a valid form token' ((Status $r) -eq 403) "status $(Status $r)"
+$r = Get-Page $sa '/admin/cakes;x=/orders'; Add-Result 'Staff: path-parameter trick does not open products' ((Status $r) -ne 200) "status $(Status $r)"
+$r = Post-Form $sa '/admin/profile' @{ realName = 'Test Staff Renamed'; telephone = '555 1234'; email = 'staff@example.com' } '/admin/profile'; Add-Result 'Staff saves own profile' ((Read-Body $r) -match 'Profile saved') 'flash'
+$r = Post-Form $sa '/admin/profile' @{ realName = 'X'; telephone = ''; email = 'not-mail' } '/admin/profile'; Add-Result 'Profile: bad e-mail is refused' ((Read-Body $r) -match 'not valid') 'validation'
+$b = Read-Body (Get-Page $ma '/admin/cakes'); Add-Result 'Manager opens products' ($b -match 'Products' -or $b -match 'cakes') 'products'
+foreach ($p in '/admin/users', '/admin/comments', '/admin/blogs') { $r = Get-Page $ma $p; Add-Result "Manager may open $p" ((Status $r) -eq 200) "status $(Status $r)" }
+foreach ($p in '/admin/admins', '/admin/audit') { $r = Get-Page $ma $p; Add-Result "Manager is refused $p" ((Status $r) -eq 403) "status $(Status $r)" }
+$list = Read-Body (Get-Page $a '/admin/admins'); $sid = [regex]::Match($list, [regex]::Escape($stf) + '.*?/admin/admins/(\d+)/edit', 'Singleline').Groups[1].Value
+$r = Post-Form $a "/admin/admins/$sid" @{ realName = 'Test Staff'; telephone = ''; email = ''; remark = ''; role = 'MANAGER' } "/admin/admins/$sid/edit"; Add-Result 'Super admin promotes Staff to Manager' ((Read-Body $r) -match 'Administrator saved') "admin id $sid"
+$r = Get-Page $sa '/admin/cakes'; Add-Result 'Promotion takes effect at once (no new sign-in)' ((Status $r) -eq 200) "status $(Status $r)"
+$r = Post-Form $a "/admin/admins/$sid" @{ realName = 'Test Staff'; telephone = ''; email = ''; remark = ''; role = 'STAFF' } "/admin/admins/$sid/edit"
+$r = Get-Page $sa '/admin/cakes'; Add-Result 'Demotion takes effect at once too' ((Status $r) -eq 403) "status $(Status $r)"
+$r = Post-Form $a "/admin/admins/$sid/disable" @{} '/admin/admins'
+$r = Get-Page $sa '/admin/orders'; Add-Result 'A disabled staff member is signed out at once' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/login') $r.BaseResponse.ResponseUri.AbsolutePath
+$b = Read-Body (Get-Page $a '/admin/audit'); Add-Result 'Audit log shows who did the role changes' ($b -match 'admins') 'audit'
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"

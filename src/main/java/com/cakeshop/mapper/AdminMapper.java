@@ -19,6 +19,9 @@ public interface AdminMapper {
     /** Profile fields and role (not name, password or status). */
     int updateProfile(Admin admin);
 
+    /** Name, phone and e-mail only: an admin must never be able to change their own role or status. */
+    int updateOwnProfile(Admin admin);
+
     int updatePassword(@Param("adminId") Integer adminId, @Param("hash") String hash);
 
     int updateStatus(@Param("adminId") Integer adminId, @Param("status") int status);

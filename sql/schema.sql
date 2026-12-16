@@ -33,7 +33,7 @@ CREATE TABLE admin (
     email       VARCHAR(100),
     pic         VARCHAR(255),
     remark      VARCHAR(255),
-    role        VARCHAR(20)  NOT NULL DEFAULT 'NORMAL' COMMENT 'SUPER | NORMAL',
+    role        VARCHAR(20)  NOT NULL DEFAULT 'STAFF' COMMENT 'SUPER | MANAGER | STAFF',
     status      TINYINT      NOT NULL DEFAULT 1 COMMENT '1 active, 0 disabled',
     create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;

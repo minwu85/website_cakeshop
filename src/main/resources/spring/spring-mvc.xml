@@ -66,6 +66,12 @@
         <constructor-arg ref="auditService"/>
       </bean>
     </mvc:interceptor>
+    <!-- role permission table (1.5.0): staff see only the daily work, managers everything but staff accounts and audit -->
+    <mvc:interceptor>
+      <mvc:mapping path="/admin/**"/>
+      <mvc:exclude-mapping path="/admin/login"/>
+      <bean class="com.cakeshop.interceptor.AdminRoleInterceptor"/>
+    </mvc:interceptor>
     <!-- Super Admin only: managing other administrators and reading the audit log -->
     <mvc:interceptor>
       <mvc:mapping path="/admin/admins/**"/>

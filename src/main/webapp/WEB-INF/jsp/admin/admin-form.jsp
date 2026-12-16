@@ -15,8 +15,9 @@
       <input class="form-control" name="telephone" value="<c:out value='${target.telephone}'/>" maxlength="20"></div>
     <div class="col-md-6"><label class="form-label">Role</label>
       <select class="form-select" name="role" ${target.adminId == sessionScope.loginAdmin.adminId ? 'disabled' : ''}>
-        <option value="NORMAL" ${target.role == 'NORMAL' ? 'selected' : ''}>Normal admin</option>
-        <option value="SUPER" ${target.role == 'SUPER' ? 'selected' : ''}>Super admin</option>
+        <option value="STAFF" ${target.role == 'STAFF' ? 'selected' : ''}>Staff (orders only)</option>
+        <option value="MANAGER" ${target.role == 'MANAGER' || target.role == 'NORMAL' ? 'selected' : ''}>Manager (shop, no staff accounts)</option>
+        <option value="SUPER" ${target.role == 'SUPER' ? 'selected' : ''}>Super admin (everything)</option>
       </select>
       <c:if test="${target.adminId == sessionScope.loginAdmin.adminId}">
         <input type="hidden" name="role" value="${target.role}">

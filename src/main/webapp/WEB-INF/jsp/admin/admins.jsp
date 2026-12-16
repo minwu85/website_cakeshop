@@ -12,8 +12,9 @@
     <div class="col-md-3"><input class="form-control" type="email" name="email" placeholder="Email" maxlength="100"></div>
     <div class="col-md-3">
       <select class="form-select" name="role">
-        <option value="NORMAL">Normal admin</option>
-        <option value="SUPER">Super admin</option>
+        <option value="STAFF">Staff (orders only)</option>
+        <option value="MANAGER">Manager (shop, no staff accounts)</option>
+        <option value="SUPER">Super admin (everything)</option>
       </select></div>
     <div class="col-md-2"><button class="btn btn-berry w-100" type="submit">Add</button></div>
   </div>
@@ -27,7 +28,7 @@
       <td><c:out value="${a.adminName}"/></td>
       <td><c:out value="${a.realName}"/></td>
       <td><c:out value="${a.email}"/></td>
-      <td><c:out value="${a.role == 'SUPER' ? 'Super admin' : 'Normal admin'}"/></td>
+      <td><c:out value="${a.role == 'SUPER' ? 'Super admin' : (a.role == 'STAFF' ? 'Staff' : 'Manager')}"/></td>
       <td><c:choose>
         <c:when test="${a.status == 1}"><span class="badge badge-mint">Active</span></c:when>
         <c:otherwise><span class="badge badge-hidden">Disabled</span></c:otherwise></c:choose></td>

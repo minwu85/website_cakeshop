@@ -37,7 +37,7 @@ public class AdminAdminController {
                          @RequestParam String adminName, @RequestParam String password,
                          @RequestParam(defaultValue = "") String realName,
                          @RequestParam(defaultValue = "") String email,
-                         @RequestParam(defaultValue = Admin.ROLE_NORMAL) String role,
+                         @RequestParam(defaultValue = Admin.ROLE_STAFF) String role,
                          RedirectAttributes redirect) {
         return run(redirect, "Administrator added.", "redirect:/admin/admins",
                 () -> adminService.create(me.getAdminId(), adminName, password, realName, email, role));
@@ -101,6 +101,20 @@ public class AdminAdminController {
                                  @RequestParam String confirm, RedirectAttributes redirect) {
         return run(redirect, "Password changed.", "redirect:/admin/password",
                 () -> adminService.changeOwnPassword(me.getAdminId(), current, newPassword, confirm));
+    }
+
+    @GetMapping("/admin/profile")
+    public String profileForm(@SessionAttribute(SessionKeys.LOGIN_ADMIN) Admin me, Model model) {
+        model.addAttribute("me", adminService.findSelf(me.getAdminId()));
+        return "admin/profile";
+    }
+
+    @PostMapping("/admin/profile")
+    public String saveProfile(@SessionAttribute(SessionKeys.LOGIN_ADMIN) Admin me,
+                              @RequestParam(defaultValue = "") String realName, @RequestParam(defaultValue = "") String telephone,
+                              @RequestParam(defaultValue = "") String email, RedirectAttributes redirect) {
+        return run(redirect, "Profile saved.", "redirect:/admin/profile",
+                () -> adminService.updateOwnProfile(me.getAdminId(), realName, telephone, email));
     }
 
     private String run(RedirectAttributes redirect, String okMessage, String target, Runnable action) {
