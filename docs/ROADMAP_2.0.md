@@ -25,7 +25,7 @@ Honest note: the numbers quoted in those articles are vendor/portfolio claims an
 | **1.1.0** | Storefront redesign | New design system (colour, type, spacing, motion), photo-led hero, occasion tiles, bestseller/new rows, filter chips + sort, rating stars on cards, quick add, related cakes, cart count in the menu, **16 demo cakes with hand-made SVG artwork**, product tags (Bestseller / New / Seasonal) | **done** |
 | **1.2.0** | Admin dashboard | Admin look of its own, KPI cards, 7-day sales bars, orders by status, best sellers, low-stock list, recent orders | **done** |
 | 1.3.0 | Products | Product table with search / filter / sort, stock badges, quick stock edit, bulk list/unlist, image preview, tags | **done** |
-| 1.4.0 | Customise order | Custom cake request form (occasion, size, flavour, message on cake, date, notes) → shop quotes a price → customer accepts → normal order and payment | planned |
+| 1.4.0 | Customise order | Custom cake request form (occasion, size, flavour, message on cake, date, notes) → shop quotes a price → customer accepts → normal order and payment | **done** |
 | 1.5.0 | Staff | Roles Super Admin / Manager / Staff with a permission table (staff: orders + messages only), staff list and own profile, who-did-what in the audit log | planned |
 | 1.6.0 | Messages | Customer ⇄ shop message threads (question about an order or cake), unread badges for both sides | planned |
 | 1.7.0 | Customer profile | Customer dashboard (orders, points, favourites), avatar upload, **favourites / wishlist** heart on cards | planned |

@@ -45,6 +45,9 @@ public interface CakeMapper {
 
     int updateTagBulk(@Param("ids") List<Integer> ids, @Param("tag") String tag);
 
+    /** Finds a cake by its display code (used for the hidden CUSTOM cake that carries made-to-order lines). */
+    Cake selectByCode(@Param("code") String code);
+
     Cake selectById(@Param("cakeId") Integer cakeId);
 
     int insert(Cake cake);

@@ -7,6 +7,7 @@
   <span class="who">&#128100; <c:out value="${sessionScope.loginAdmin.adminName}"/></span>
   <a class="${p == '/admin/dashboard' ? 'active' : ''}" href="${ctx}/admin/dashboard">&#128202; Dashboard</a>
   <a class="${fn:startsWith(p, '/admin/orders') ? 'active' : ''}" href="${ctx}/admin/orders">&#128230; Orders</a>
+  <a class="${fn:startsWith(p, '/admin/custom') ? 'active' : ''}" href="${ctx}/admin/custom">&#127856; Custom</a>
   <a class="${fn:startsWith(p, '/admin/cakes') || fn:startsWith(p, '/admin/types') ? 'active' : ''}" href="${ctx}/admin/cakes">&#127874; Products</a>
   <a class="${fn:startsWith(p, '/admin/users') ? 'active' : ''}" href="${ctx}/admin/users">&#128101; Customers</a>
   <a class="${fn:startsWith(p, '/admin/comments') ? 'active' : ''}" href="${ctx}/admin/comments">&#11088; Reviews</a>

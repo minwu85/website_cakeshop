@@ -297,3 +297,14 @@ body.admin .site-nav .lang-pill { color: var(--cocoa); }
 .hbar .track { flex: 1; background: #f3e9e2; border-radius: 999px; height: 12px; overflow: hidden; }
 .hbar .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--caramel), var(--strawberry)); }
 .hbar .num { width: 2.2rem; text-align: right; font-weight: 800; }
+
+/* 1.4.0 custom cake requests */
+.page-head { padding: 2rem 0 1rem; }
+.cr-requested { background: var(--caramel); } .cr-quoted { background: #6aa6d8; }
+.cr-accepted { background: #4e9a76; } .cr-declined, .cr-cancelled { background: var(--danger); }
+.badge[class*="cr-"] { color: #fff; }
+.border-berry { border: 2px solid var(--strawberry) !important; }
+.cta-band { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+  padding: 1.75rem 2rem; border-radius: 1.25rem; color: #fff;
+  background: linear-gradient(120deg, var(--strawberry), #e0698f); }
+.cta-band .display { color: #fff; }

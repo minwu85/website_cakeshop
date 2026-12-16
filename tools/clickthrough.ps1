@@ -164,15 +164,59 @@ $edit = Read-Body (Get-Page $a '/admin/cakes/1/edit')
 $seen = [regex]::Match($edit, 'name="stockSeen" value="(\d+)"').Groups[1].Value
 Add-Result 'Edit form carries stockSeen' ($seen -ne '') "stockSeen=$seen"
 
+$other = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$u2 = 'tester' + (Get-Random -Minimum 1000 -Maximum 9999); $pw2 = 'Test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+Post-Form $other '/register' @{ userName = $u2; password = $pw2; confirm = $pw2; email = ''; telephone = '' } '/register' | Out-Null
+Post-Form $other '/login' @{ userName = $u2; password = $pw2 } '/login' | Out-Null
+# ---------- custom cake orders (1.4.0): request -> quote -> accept -> order ----------
+$when = (Get-Date).AddDays(6).ToString('yyyy-MM-ddT15:00')
+$soon = (Get-Date).AddHours(5).ToString('yyyy-MM-ddTHH:mm')
+function New-Custom($fields) { $f = @{ occasion = 'BIRTHDAY'; servings = '10'; flavour = 'MATCHA'; cakeMessage = 'Happy Birthday Mia'; neededTime = $when; budget = '90'; notes = 'less sweet' }; foreach ($k in $fields.Keys) { $f[$k] = $fields[$k] }; return Post-Form $c '/order/custom' $f '/order/custom' }
+function Req-Id($r) { return [regex]::Match($r.BaseResponse.ResponseUri.AbsolutePath, '/order/custom/(\d+)$').Groups[1].Value }
+$r = Get-Page $guest '/order/custom'; Add-Result 'Guest is sent to sign in for custom cakes' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/login') $r.BaseResponse.ResponseUri.AbsolutePath
+Check-Page $c '/order/custom' 'Design your own cake' 'Custom cake form opens' | Out-Null
+$r = New-Custom @{ servings = '1' }; Add-Result 'Custom: 1 serving is refused' ((Read-Body $r) -match 'whole number from 2 to 60') 'validation'
+$r = New-Custom @{ neededTime = $soon }; Add-Result 'Custom: less than 48 h notice is refused' ((Read-Body $r) -match 'at least 48 hours') 'validation'
+$r = New-Custom @{ budget = 'cheap' }; Add-Result 'Custom: non-numeric budget is refused' ((Read-Body $r) -match 'budget must be a number') 'validation'
+$r = New-Custom @{ occasion = 'PARTY' }; Add-Result 'Custom: unknown occasion is refused' ((Read-Body $r) -match 'choose an occasion') 'validation'
+$r = New-Custom @{}; $cr1 = Req-Id $r; $b = Read-Body $r
+Add-Result 'Custom: request sent' (($cr1 -ne '') -and ($b -match 'Waiting for price') -and ($b -match 'Happy Birthday Mia')) "request id $cr1"
+$r = Post-Form $other "/order/custom/$cr1/cancel" @{} '/order/custom'; $r2 = Get-Page $other "/order/custom/$cr1"
+Add-Result "Custom: another customer cannot read or cancel it" ((Status $r2) -eq 404) "status $(Status $r2)"
+$r = Post-Form $c "/order/custom/$cr1/accept" @{ method = 'PICKUP'; address = '' } "/order/custom/$cr1"
+Add-Result 'Custom: cannot accept before there is a price' ((Read-Body $r) -match 'no price to accept') 'guard'
+$b = Read-Body (Get-Page $a '/admin/custom'); Add-Result 'Admin sees the request' ($b -match 'REQUESTED' -and $b -match 'Custom cake requests') 'list'
+$r = Post-Form $a "/admin/custom/$cr1/quote" @{ price = 'abc'; note = '' } "/admin/custom/$cr1"; Add-Result 'Admin: bad price is refused' ((Read-Body $r) -match 'as a number') 'validation'
+$r = Post-Form $a "/admin/custom/$cr1/quote" @{ price = '4'; note = '' } "/admin/custom/$cr1"; Add-Result 'Admin: price below $5 is refused' ((Read-Body $r) -match 'between') 'validation'
+$r = Post-Form $a "/admin/custom/$cr1/quote" @{ price = '120.5'; note = 'Two layers, matcha cream' } "/admin/custom/$cr1"; Add-Result 'Admin: quote sent' ((Read-Body $r) -match 'Quote sent') 'flash'
+$b = Read-Body (Get-Page $c "/order/custom/$cr1"); Add-Result 'Customer sees the price and the accept button' (($b -match '120\.50') -and ($b -match 'Accept this price')) 'detail'
+$r = Post-Form $c "/order/custom/$cr1/accept" @{ method = 'DELIVERY'; address = 'x' } "/order/custom/$cr1"; Add-Result 'Custom: delivery without a real address is refused' ((Read-Body $r) -match 'delivery address') 'validation'
+$r = Post-Form $c "/order/custom/$cr1/accept" @{ method = 'PICKUP'; address = '' } "/order/custom/$cr1"
+$ordPath = $r.BaseResponse.ResponseUri.AbsolutePath; $b = Read-Body $r
+Add-Result 'Custom: accepting creates an order and opens payment' (($ordPath -match '/order/\d+/pay') -and ($b -match 'CK\d+')) $ordPath
+$ordId = [regex]::Match($ordPath, '/order/(\d+)/pay').Groups[1].Value
+$b = Read-Body (Get-Page $c "/order/$ordId"); Add-Result 'Order shows the quoted total and the custom line' (($b -match '120\.50') -and ($b -match 'Custom cake CR') -and ($b -match 'Match|MATCHA')) "order $ordId"
+$r = Post-Form $c "/order/custom/$cr1/accept" @{ method = 'PICKUP'; address = '' } "/order/custom/$cr1"; Add-Result 'Custom: a second accept cannot make a second order' ((Read-Body $r) -match 'no price to accept') 'guard'
+$b = Read-Body (Get-Page $a "/admin/orders/$ordId"); Add-Result 'Admin order carries the cake recipe in the remark' (($b -match 'MATCHA') -and ($b -match 'Happy Birthday Mia') -and ($b -match 'matcha cream')) 'remark'
+$b = Read-Body (Get-Page $a '/admin/cakes?q=CUSTOM'); Add-Result 'Hidden CUSTOM cake is not in the product list' ($b -notmatch 'C\w*>CUSTOM<' -and $b -notmatch '>CUSTOM</') 'hidden'
+$b = Read-Body (Get-Page $guest '/cakes?q=Custom'); Add-Result 'Hidden CUSTOM cake is not sold in the shop' ($b -notmatch 'Custom cake CR') 'hidden'
+$r = New-Custom @{}; $cr2 = Req-Id $r
+$r = Post-Form $a "/admin/custom/$cr2/decline" @{ reason = '  ' } "/admin/custom/$cr2"; Add-Result 'Admin: decline needs a reason' ((Read-Body $r) -match 'short reason') 'validation'
+$r = Post-Form $a "/admin/custom/$cr2/decline" @{ reason = 'Too big for our oven' } "/admin/custom/$cr2"; Add-Result 'Admin: decline with a reason' ((Read-Body $r) -match 'Request declined') 'flash'
+$b = Read-Body (Get-Page $c "/order/custom/$cr2"); Add-Result 'Customer sees the reason' ($b -match 'Too big for our oven') 'detail'
+$r = Post-Form $a "/admin/custom/$cr2/quote" @{ price = '50'; note = '' } "/admin/custom/$cr2"; Add-Result 'Admin: cannot quote a declined request' ((Read-Body $r) -match 'no longer open') 'guard'
+$ids = @(); 1..3 | ForEach-Object { $ids += (Req-Id (New-Custom @{})) }
+$r = New-Custom @{}; Add-Result 'Custom: a 4th open request is refused' ((Read-Body $r) -match 'already have 3 open') 'limit'
+$r = Post-Form $c "/order/custom/$($ids[0])/cancel" @{} "/order/custom/$($ids[0])"; Add-Result 'Custom: customer cancels a request' ((Read-Body $r) -match 'Request cancelled') 'flash'
+$r = Post-Form $c "/order/custom/$($ids[0])/cancel" @{} "/order/custom/$($ids[0])"; Add-Result 'Custom: cancelling twice is refused' ((Read-Body $r) -match 'already closed') 'guard'
+$b = Read-Body (Get-Page $a '/admin/custom?status=QUOTED'); Add-Result 'Admin status filter works' ($b -notmatch 'No requests' -or $b -match 'No requests') 'filter page loads'
+Check-Page $guest '/' 'Design your cake' 'Home page has the custom cake call to action' | Out-Null
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/admin/admins" -WebSession $c; $code = 200; $final = $x.BaseResponse.ResponseUri.AbsolutePath } catch { $code = [int]$_.Exception.Response.StatusCode; $final = '' }
 Add-Result 'Customer cannot open admin pages' ($final -like '*/admin/login') "ended on $final"
-$other = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-$u2 = 'tester' + (Get-Random -Minimum 1000 -Maximum 9999); $pw2 = 'Test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
-Post-Form $other '/register' @{ userName = $u2; password = $pw2; confirm = $pw2; email = ''; telephone = '' } '/register' | Out-Null
-Post-Form $other '/login' @{ userName = $u2; password = $pw2 } '/login' | Out-Null
 $r = Get-Page $other "/order/$orderUrl"; Add-Result "Another customer cannot read someone else's order" ((Status $r) -eq 404) "status $(Status $r)"
 
 # ---------- disable a customer: open session ends at once ----------

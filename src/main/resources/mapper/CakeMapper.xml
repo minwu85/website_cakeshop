@@ -47,6 +47,7 @@
 
   <sql id="adminFilter">
     <where>
+      c.cake_code &lt;&gt; 'CUSTOM'
       <if test="typeId != null">AND c.type_id = #{typeId}</if>
       <if test="keyword != null and keyword != ''">
         AND (c.cake_name LIKE CONCAT('%', #{keyword}, '%') OR c.cake_code LIKE CONCAT('%', #{keyword}, '%'))
@@ -86,7 +87,7 @@
            COALESCE(SUM(status = 0), 0) AS unlisted,
            COALESCE(SUM(status = 1 AND stock &gt; 0 AND stock &lt;= 3), 0) AS low,
            COALESCE(SUM(stock = 0), 0) AS soldout
-    FROM cake
+    FROM cake WHERE cake_code &lt;&gt; 'CUSTOM'
   </select>
 
   <update id="updateStockIfSeen">
@@ -147,8 +148,12 @@
     WHERE cake_id = #{cakeId} AND status = 1 AND stock >= #{qty}
   </update>
 
+  <select id="selectByCode" resultType="Cake">
+    SELECT * FROM cake WHERE cake_code = #{code}
+  </select>
+
   <update id="incrementStock">
-    UPDATE cake SET stock = stock + #{qty} WHERE cake_id = #{cakeId}
+    UPDATE cake SET stock = stock + #{qty} WHERE cake_id = #{cakeId} AND cake_code &lt;&gt; 'CUSTOM'
   </update>
 
   <update id="updateStatus">

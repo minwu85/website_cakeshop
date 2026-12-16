@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.CustomRequestMapper">
+
+  <insert id="insert" parameterType="CustomRequest" useGeneratedKeys="true" keyProperty="requestId">
+    INSERT INTO custom_request (request_no, user_id, occasion, servings, flavour, cake_message,
+                                needed_time, budget, notes, status)
+    VALUES (#{requestNo}, #{userId}, #{occasion}, #{servings}, #{flavour}, #{cakeMessage},
+            #{neededTime}, #{budget}, #{notes}, #{status})
+  </insert>
+
+  <select id="selectById" resultType="CustomRequest">
+    SELECT r.*, u.user_name FROM custom_request r JOIN `user` u ON u.user_id = r.user_id
+    WHERE r.request_id = #{requestId}
+  </select>
+
+  <select id="selectByUser" resultType="CustomRequest">
+    SELECT r.*, u.user_name FROM custom_request r JOIN `user` u ON u.user_id = r.user_id
+    WHERE r.user_id = #{userId} ORDER BY r.request_id DESC LIMIT 50
+  </select>
+
+  <select id="countOpenByUser" resultType="long">
+    SELECT COUNT(*) FROM custom_request WHERE user_id = #{userId} AND status IN ('REQUESTED', 'QUOTED')
+  </select>
+
+  <select id="selectAdminPage" resultType="CustomRequest">
+    SELECT r.*, u.user_name FROM custom_request r JOIN `user` u ON u.user_id = r.user_id
+    <where><if test="status != null and status != ''">r.status = #{status}</if></where>
+    ORDER BY r.request_id DESC LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countAdmin" resultType="long">
+    SELECT COUNT(*) FROM custom_request
+    <where><if test="status != null and status != ''">status = #{status}</if></where>
+  </select>
+
+  <select id="countsByStatus" resultType="map">
+    SELECT status AS status, COUNT(*) AS n FROM custom_request GROUP BY status
+  </select>
+
+  <update id="quote">
+    UPDATE custom_request SET quote_price = #{price}, shop_note = #{note}, status = 'QUOTED'
+    WHERE request_id = #{requestId} AND status IN ('REQUESTED', 'QUOTED')
+  </update>
+
+  <update id="moveStatus">
+    UPDATE custom_request SET status = #{to} WHERE request_id = #{requestId} AND status = #{from}
+  </update>
+
+  <update id="closeOpen">
+    UPDATE custom_request SET status = #{to}, shop_note = COALESCE(#{note}, shop_note)
+    WHERE request_id = #{requestId} AND status IN ('REQUESTED', 'QUOTED')
+  </update>
+
+  <update id="linkOrder">
+    UPDATE custom_request SET order_id = #{orderId} WHERE request_id = #{requestId}
+  </update>
+</mapper>

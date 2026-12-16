@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
-  <link href="${pageContext.request.contextPath}/css/style.css?v=1.3.0" rel="stylesheet">
+  <link href="${pageContext.request.contextPath}/css/style.css?v=1.4.0" rel="stylesheet">
 </head>
 <body class="${isAdminArea ? 'admin' : ''}">
 <nav class="navbar navbar-expand-lg site-nav">
@@ -35,13 +35,14 @@
           <c:otherwise>
             <li class="nav-item"><a class="nav-link ${reqPath == '/' ? 'active' : ''}" href="${pageContext.request.contextPath}/"><spring:message code="nav.home"/></a></li>
             <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/cakes') ? 'active' : ''}" href="${pageContext.request.contextPath}/cakes"><spring:message code="nav.cakes"/></a></li>
+            <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/order/custom') ? 'active' : ''}" href="${pageContext.request.contextPath}/order/custom"><spring:message code="nav.custom"/></a></li>
             <li class="nav-item"><a class="nav-link ${reqPath == '/knowledge' ? 'active' : ''}" href="${pageContext.request.contextPath}/knowledge"><spring:message code="nav.knowledge"/></a></li>
             <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/blog') ? 'active' : ''}" href="${pageContext.request.contextPath}/blog"><spring:message code="nav.team"/></a></li>
             <c:choose>
               <c:when test="${not empty sessionScope.loginUser}">
                 <li class="nav-item"><a class="nav-link cart-pill ${fn:startsWith(reqPath, '/cart') ? 'active' : ''}" href="${pageContext.request.contextPath}/cart">
                   <spring:message code="nav.cart"/> <c:if test="${cartCount > 0}"><span class="cart-count"><c:out value="${cartCount}"/></span></c:if></a></li>
-                <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/order') ? 'active' : ''}" href="${pageContext.request.contextPath}/order/list"><spring:message code="nav.orders"/></a></li>
+                <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/order') and not fn:startsWith(reqPath, '/order/custom') ? 'active' : ''}" href="${pageContext.request.contextPath}/order/list"><spring:message code="nav.orders"/></a></li>
                 <li class="nav-item"><a class="nav-link ${fn:startsWith(reqPath, '/account') ? 'active' : ''}" href="${pageContext.request.contextPath}/account">&#128100; <c:out value="${sessionScope.loginUser.userName}"/></a></li>
                 <li class="nav-item">
                   <form method="post" action="${pageContext.request.contextPath}/logout">

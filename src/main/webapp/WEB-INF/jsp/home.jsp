@@ -110,6 +110,14 @@
 </section>
 </c:if>
 
+<%-- 7b. custom cake call to action --%>
+<section class="section">
+  <div class="cta-band reveal">
+    <div><h2 class="display mb-1"><spring:message code="home.custom.title"/></h2><p class="mb-0"><spring:message code="home.custom.text"/></p></div>
+    <a class="btn btn-light btn-lg" href="${ctx}/order/custom"><spring:message code="home.custom.cta"/></a>
+  </div>
+</section>
+
 <%-- 8. why us --%>
 <section class="section">
   <div class="section-head reveal"><div><h2 class="display"><spring:message code="home.why.title"/></h2></div></div>
