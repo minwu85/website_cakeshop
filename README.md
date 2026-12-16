@@ -66,6 +66,15 @@ Flow of a request: **browser → interceptors (CSRF, language, sign-in) → cont
 - All output is HTML-escaped; blog text is plain text.
 - No card details are ever collected: payment is a **demo** only.
 
+## Output Overview (v1.0.1)
+
+**Home Page**
+<img width="1917" height="1001" alt="image" src="https://github.com/user-attachments/assets/837d2992-e439-4c25-bcfc-3935f1eb451a" />
+
+**Sign in (CN)**
+<img width="1025" height="581" alt="image" src="https://github.com/user-attachments/assets/bd0704da-bbe1-4d69-ba80-d0948ebbe342" />
+
+
 ## Quick start (Windows)
 
 **Fastest way - one command, nothing of yours needed:**
