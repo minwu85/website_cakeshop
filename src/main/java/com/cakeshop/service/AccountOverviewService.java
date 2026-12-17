@@ -5,6 +5,7 @@ import com.cakeshop.mapper.CustomRequestMapper;
 import com.cakeshop.mapper.FavouriteMapper;
 import com.cakeshop.mapper.MessageMapper;
 import com.cakeshop.mapper.OrderMapper;
+import com.cakeshop.mapper.PointsMapper;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -19,9 +20,11 @@ public class AccountOverviewService {
         public final long openCustom;
         public final long unreadMessages;
         public final long favourites;
+        public final long points;
         public final List<Orders> recentOrders;
 
-        Overview(long orders, BigDecimal spent, long openCustom, long unreadMessages, long favourites, List<Orders> recent) {
+        Overview(long orders, BigDecimal spent, long openCustom, long unreadMessages, long favourites, long points, List<Orders> recent) {
+            this.points = points;
             this.orders = orders;
             this.spent = spent;
             this.openCustom = openCustom;
@@ -35,6 +38,7 @@ public class AccountOverviewService {
         public long getOpenCustom() { return openCustom; }
         public long getUnreadMessages() { return unreadMessages; }
         public long getFavourites() { return favourites; }
+        public long getPoints() { return points; }
         public List<Orders> getRecentOrders() { return recentOrders; }
     }
 
@@ -42,9 +46,11 @@ public class AccountOverviewService {
     private final CustomRequestMapper customMapper;
     private final MessageMapper messageMapper;
     private final FavouriteMapper favouriteMapper;
+    private final PointsMapper pointsMapper;
 
     public AccountOverviewService(OrderMapper orderMapper, CustomRequestMapper customMapper,
-                                  MessageMapper messageMapper, FavouriteMapper favouriteMapper) {
+                                  MessageMapper messageMapper, FavouriteMapper favouriteMapper, PointsMapper pointsMapper) {
+        this.pointsMapper = pointsMapper;
         this.orderMapper = orderMapper;
         this.customMapper = customMapper;
         this.messageMapper = messageMapper;
@@ -55,6 +61,6 @@ public class AccountOverviewService {
         BigDecimal spent = orderMapper.sumSpentByUser(userId);
         return new Overview(orderMapper.countByUser(userId), spent == null ? BigDecimal.ZERO : spent,
                 customMapper.countOpenByUser(userId), messageMapper.countCustomerUnread(userId),
-                favouriteMapper.count(userId), orderMapper.selectByUser(userId, 0, 3));
+                favouriteMapper.count(userId), pointsMapper.balance(userId), orderMapper.selectByUser(userId, 0, 3));
     }
 }

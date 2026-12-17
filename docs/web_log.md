@@ -19,6 +19,36 @@ Entry template / 条目模板:
 
 ---
 
+## 1.9.0 — 2026-12-17 (coupons and loyalty points)
+
+### EN
+- **Main changes:** (1) **Coupon codes.** Managers and Super admins create codes under *Coupons* (percent off 1-90 or dollars off, optional minimum order, number of uses, start and end; switch on/off). (2) **Checkout box** "Coupon and points": the customer types a code and/or points, presses *Apply*, and sees what each takes off and what they pay, before placing the order. (3) **Loyalty points:** 1 point per $1 of a *completed* order; 10 points = $1 off at checkout, in steps of 10, at most half of the price after the coupon. (4) New customer page *Points* (balance and history) and a Points card on the account overview. (5) Orders show cakes, coupon and points lines above the total, in the customer's and the admin's order view.
+- **How it is built:** tables `coupon`, `coupon_use` (one use per customer, key on coupon+customer), `points_ledger` (balance = SUM of changes, unique key on order+reason), and three new columns on `orders` (`discount`, `coupon_code`, `points_used`) — `sql/migrations/1.9.0.sql`. `DiscountService` holds every rule; `OrderService.placeOrder` asks it for the price and takes the coupon use and the points in the same transaction as the order. The payment row is created with the reduced price.
+- **Problem 1 (security) — never trust a price from the browser.** The browser only sends *which code* and *how many points*. **Solution:** the discount is calculated again on the server from the database at the moment of ordering; the preview on the checkout page is only a preview.
+- **Problem 2 (race) — the last use of a coupon, the same customer in two tabs, the same points spent twice.** **Solution:** the use is taken by one conditional `UPDATE … WHERE used_count < max_uses` (0 rows = used up); the primary key (coupon, customer) stops a second use; points are spent after locking the customer row (`SELECT … FOR UPDATE`) and the balance is checked again. All inside the order transaction, so a failure rolls everything back.
+- **Problem 3 — giving things back exactly once.** A cancelled or rejected order must free the coupon and return the points, but never twice. **Solution:** `refund()` deletes the coupon use (and gives the use back) and writes one REFUND row; the unique key (order, reason) makes a second REFUND, or a second EARN, impossible.
+- **Problem 4 — odd prices.** A $50 coupon on a $20 cake, a 50% coupon plus points. **Solution:** the customer always pays at least $1.00; points are limited to half of the price *after* the coupon; money uses `BigDecimal` with cents rounding.
+- **Problem 5 (security) — the code typed by the customer.** **Solution:** trimmed, upper-cased, checked against `[A-Z0-9_-]{3,20}` before any lookup; SQL-looking text is just "not valid" (checked live). The checkout error says exactly why (unknown, not started, expired, minimum, used up, already used).
+- **Problem 6 (found in the browser) — a misleading hint.** The box said "you can use up to 510 points" to a customer with 0 points. **Solution:** the hint is the smaller of the price rule and the points the customer owns.
+- **Problem 7 — test detail.** Mockito answers 0 (not null) for an unstubbed `Integer` mapper method, which made a "no coupon" test fail. **Solution:** the test states the database's answer (null) explicitly.
+- **Verified:** 232 unit tests (17 new for discounts, 1 for the discounted order); click-through on fresh data, 254 checks with 0 failures (28 new: coupon create/validate/permissions, preview, every refusal, one use per customer, cancel gives the coupon back, points earned/used/returned, totals add up); checkout page viewed in the browser.
+- **Not covered:** the home-page banner for a current offer, coupons for one product only, points that expire, and e-mailing coupon codes.
+
+### 中文
+- **主要改动：**（1）**优惠码。** 经理和超级管理员在“Coupons”里创建（按百分比 1-90 或固定金额，可设最低订单、使用次数、开始和结束时间，可开关）。（2）**结账页“优惠券和积分”：** 顾客输入优惠码和/或积分，点“应用”，下单前就能看到每项减多少、实付多少。（3）**积分：** 订单**完成**后每 $1 得 1 积分；结账时 10 积分抵 $1，以 10 为单位，最多抵优惠券之后价格的一半。（4）新增顾客页面“积分”（余额和记录），账户总览里有积分卡片。（5）顾客和管理员的订单页在合计上方显示蛋糕金额、优惠券和积分行。
+- **实现方式：** 新表 `coupon`、`coupon_use`（每位顾客一次，主键为优惠券+顾客）、`points_ledger`（余额 = 变动之和，订单+原因唯一键），`orders` 增加三列（`discount`、`coupon_code`、`points_used`）——见 `sql/migrations/1.9.0.sql`。所有规则都在 `DiscountService`；`OrderService.placeOrder` 向它要价格，并在订单的同一个事务里扣除优惠券次数和积分。付款记录用折后价格创建。
+- **问题 1（安全）— 绝不相信浏览器给的价格。** 浏览器只发送“哪个码”和“多少积分”。**解决：** 下单时服务器根据数据库重新计算；结账页上的只是预览。
+- **问题 2（并发）— 优惠券最后一次、同一顾客开两个页面、同一批积分花两次。** **解决：** 用一条带条件的 `UPDATE … WHERE used_count < max_uses` 占用次数（0 行 = 已用完）；主键（优惠券，顾客）阻止第二次使用；扣积分前先锁定顾客行（`SELECT … FOR UPDATE`）并再检查余额。全部在订单事务内，失败则整体回滚。
+- **问题 3 — 只退一次。** 取消或拒绝的订单要释放优惠券、退回积分，但不能重复。**解决：** `refund()` 删除优惠券使用记录（并归还次数），只写一条 REFUND；（订单，原因）唯一键使第二次 REFUND 或第二次 EARN 都不可能。
+- **问题 4 — 奇怪的价格。** $50 的券用在 $20 的蛋糕上；50% 的券再加积分。**解决：** 顾客至少支付 $1.00；积分最多抵优惠券之后价格的一半；金额用 `BigDecimal` 并按分取整。
+- **问题 5（安全）— 顾客输入的优惠码。** **解决：** 先去空格、转大写，并在查询前用 `[A-Z0-9_-]{3,20}` 检查；像 SQL 的文字只会显示“无效”（已实测）。结账页的错误会准确说明原因（不存在、未开始、已过期、未达最低金额、已用完、已使用）。
+- **问题 6（在浏览器里发现）— 误导的提示。** 对 0 积分的顾客显示“最多可用 510 积分”。**解决：** 提示取“价格规则”和“顾客实际拥有积分”中较小的一个。
+- **问题 7 — 测试细节。** 对没有设定返回值的 `Integer` 方法，Mockito 返回 0 而不是 null，导致“没用优惠券”的测试失败。**解决：** 测试里明确写出数据库的答案（null）。
+- **已验证：** 232 个单元测试（折扣新增 17 个，折后订单 1 个）；在全新数据上点击检查 254 项，0 失败（新增 28 项：优惠券创建/校验/权限、预览、每种拒绝原因、每人一次、取消后优惠券归还、积分获得/使用/退回、金额相加正确）；在浏览器里查看了结账页。
+- **未覆盖：** 首页的优惠横幅、只适用于某个商品的优惠券、积分过期、用邮件发送优惠码。
+
+---
+
 ## 1.8.0 — 2026-12-17 (reviews)
 
 ### EN

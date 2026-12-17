@@ -38,6 +38,7 @@ public class OrderServiceTest {
     private CakeMapper cakeMapper;
     private PaymentMapper paymentMapper;
     private OrderNotifier notifier;
+    private DiscountService discounts;
     private OrderService service;
 
     @Before
@@ -47,7 +48,9 @@ public class OrderServiceTest {
         cakeMapper = mock(CakeMapper.class);
         paymentMapper = mock(PaymentMapper.class);
         notifier = mock(OrderNotifier.class);
-        service = new OrderService(orderMapper, cartMapper, cakeMapper, paymentMapper, notifier) {
+        discounts = mock(DiscountService.class);
+        when(discounts.price(any(), any(), any(), anyInt())).thenReturn(DiscountService.Discount.NONE);
+        service = new OrderService(orderMapper, cartMapper, cakeMapper, paymentMapper, notifier, discounts) {
             @Override
             protected LocalDateTime now() {
                 return NOW;
@@ -252,5 +255,23 @@ public class OrderServiceTest {
         b.setMakeHours(48);
         List<CartItem> items = java.util.Arrays.asList(a, b);
         assertEquals(NOW.plusHours(48), service.earliestTime(items));
+    }
+
+    @Test
+    public void discountedOrderStoresTheReducedTotalAndTakesTheCouponInTheSameTransaction() {
+        cartHas(line(5, 1)); // 2 x 45.00 = 90.00
+        DiscountService.Discount d = new DiscountService.Discount(4, "SAVE", new BigDecimal("9.00"), 30, new BigDecimal("3.00"));
+        when(discounts.price(any(), any(), any(), anyInt())).thenReturn(d);
+        service.placeOrder(7, OrderService.PICKUP, "", "2026-12-05T10:00", "", "save", 30);
+
+        ArgumentCaptor<Orders> o = ArgumentCaptor.forClass(Orders.class);
+        verify(orderMapper).insertOrder(o.capture());
+        assertEquals(0, new BigDecimal("78.00").compareTo(o.getValue().getTotalPrice()));
+        assertEquals(0, new BigDecimal("9.00").compareTo(o.getValue().getDiscount()));
+        assertEquals("SAVE", o.getValue().getCouponCode());
+        assertEquals(30, o.getValue().getPointsUsed().intValue());
+        verify(discounts).commit(any(), any(), org.mockito.ArgumentMatchers.same(d));
+        verify(paymentMapper).insertIfAbsent(any(), org.mockito.ArgumentMatchers.argThat(
+                (BigDecimal b) -> b.compareTo(new BigDecimal("78.00")) == 0)); // the customer pays the reduced price
     }
 }

@@ -33,9 +33,11 @@ public class OrderService {
     private final CakeMapper cakeMapper;
     private final PaymentMapper paymentMapper;
     private final OrderNotifier notifier;
+    private final DiscountService discounts;
 
     public OrderService(OrderMapper orderMapper, CartMapper cartMapper, CakeMapper cakeMapper,
-                        PaymentMapper paymentMapper, OrderNotifier notifier) {
+                        PaymentMapper paymentMapper, OrderNotifier notifier, DiscountService discounts) {
+        this.discounts = discounts;
         this.orderMapper = orderMapper;
         this.cartMapper = cartMapper;
         this.cakeMapper = cakeMapper;
@@ -64,8 +66,14 @@ public class OrderService {
      * (not enough stock, bad input) nothing is saved and no stock is taken.
      * Prices are read from the database now; nothing sent by the browser is trusted for money.
      */
-    @Transactional
+    /** Checkout without coupon or points. */
     public Orders placeOrder(Integer userId, String method, String address, String requestedTime, String remark) {
+        return placeOrder(userId, method, address, requestedTime, remark, null, 0);
+    }
+
+    @Transactional
+    public Orders placeOrder(Integer userId, String method, String address, String requestedTime, String remark,
+                             String couponCode, int pointsToUse) {
         List<CartItem> items = cartMapper.selectItems(userId);
         if (items.isEmpty()) {
             throw BusinessException.of("err.cart.empty");
@@ -105,17 +113,25 @@ public class OrderService {
             total = total.add(i.getSubtotal());
         }
 
+        // coupon and points are re-priced here from the database; the browser only says WHICH code and HOW MANY points
+        DiscountService.Discount discount = discounts.price(userId, total, couponCode, pointsToUse);
+        BigDecimal payable = total.subtract(discount.getTotalDiscount());
+
         Orders order = new Orders();
         order.setOrderNo(newOrderNo());
         order.setUserId(userId);
-        order.setTotalPrice(total);
+        order.setTotalPrice(payable);
+        order.setDiscount(discount.getCouponDiscount());
+        order.setCouponCode(discount.getCouponCode());
+        order.setPointsUsed(discount.getPointsUsed());
         order.setOrderStatus(OrderStatus.PENDING);
         order.setDeliveryMethod(method);
         order.setDeliveryAddress(addr);
         order.setPickupTime(when);
         order.setRemark(note == null || note.isEmpty() ? null : note);
         orderMapper.insertOrder(order);
-        paymentMapper.insertIfAbsent(order.getOrderId(), total); // UNPAID until the customer pays
+        discounts.commit(userId, order.getOrderId(), discount); // coupon use and points are taken in the same transaction
+        paymentMapper.insertIfAbsent(order.getOrderId(), payable); // UNPAID until the customer pays
 
         // items come sorted by cake_id, so concurrent orders lock rows in the same order (no deadlocks)
         for (CartItem i : items) {
@@ -199,6 +215,9 @@ public class OrderService {
         if (orderMapper.updateStatus(orderId, o.getOrderStatus(), to) == 0) {
             throw new BusinessException("The order was changed by someone else. Please reload.");
         }
+        if (OrderStatus.COMPLETED.equals(to)) {
+            discounts.earn(o); // loyalty points, once per order
+        }
         if (OrderStatus.releasesStock(to)) {
             o.setItems(orderMapper.selectItems(orderId));
             giveStockBack(o);
@@ -219,6 +238,7 @@ public class OrderService {
     /** Called when an order ends as CANCELLED or REJECTED: stock goes back and a paid order is refunded (mock). */
     private void giveStockBack(Orders o) {
         paymentMapper.refundIfPaid(o.getOrderId());
+        discounts.refund(o); // coupon usable again, points back
         List<OrderItem> items = o.getItems() != null ? o.getItems() : orderMapper.selectItems(o.getOrderId());
         for (OrderItem i : items) {
             cakeMapper.incrementStock(i.getCakeId(), i.getQuantity());

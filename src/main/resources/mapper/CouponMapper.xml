@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.CouponMapper">
+
+  <insert id="insert" parameterType="Coupon" useGeneratedKeys="true" keyProperty="couponId">
+    INSERT INTO coupon (code, kind, value, min_order, max_uses, starts_at, expires_at, active)
+    VALUES (#{code}, #{kind}, #{value}, #{minOrder}, #{maxUses}, #{startsAt}, #{expiresAt}, 1)
+  </insert>
+
+  <select id="selectByCode" resultType="Coupon">SELECT * FROM coupon WHERE code = #{code}</select>
+
+  <select id="selectById" resultType="Coupon">SELECT * FROM coupon WHERE coupon_id = #{couponId}</select>
+
+  <select id="selectAll" resultType="Coupon">SELECT * FROM coupon ORDER BY coupon_id DESC</select>
+
+  <update id="setActive">UPDATE coupon SET active = #{active} WHERE coupon_id = #{couponId}</update>
+
+  <select id="countUseByUser" resultType="long">
+    SELECT COUNT(*) FROM coupon_use WHERE coupon_id = #{couponId} AND user_id = #{userId}
+  </select>
+
+  <update id="takeUse">
+    UPDATE coupon SET used_count = used_count + 1
+    WHERE coupon_id = #{couponId} AND (max_uses IS NULL OR used_count &lt; max_uses)
+  </update>
+
+  <update id="giveBackUse">
+    UPDATE coupon SET used_count = used_count - 1 WHERE coupon_id = #{couponId} AND used_count &gt; 0
+  </update>
+
+  <insert id="insertUse">
+    INSERT INTO coupon_use (coupon_id, user_id, order_id, discount) VALUES (#{couponId}, #{userId}, #{orderId}, #{discount})
+  </insert>
+
+  <select id="selectUseCouponByOrder" resultType="java.lang.Integer">
+    SELECT coupon_id FROM coupon_use WHERE order_id = #{orderId}
+  </select>
+
+  <delete id="deleteUseByOrder">DELETE FROM coupon_use WHERE order_id = #{orderId}</delete>
+</mapper>

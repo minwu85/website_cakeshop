@@ -20,8 +20,23 @@ public class Orders {
     private String remark;
     private LocalDateTime createTime;
     private List<OrderItem> items;
+    private java.math.BigDecimal discount;   // coupon discount (1.9.0)
+    private String couponCode;
+    private Integer pointsUsed;               // 10 points = $1
     private String payStatus; // UNPAID | PAID | REFUNDED, joined from payment (null = no payment row yet)
     private String payMethod; // NONE | MOCK_CARD | PAY_AT_PICKUP | CASH
+
+    /** Value of the points used (10 points = $1). */
+    public java.math.BigDecimal getPointsDiscount() { return pointsUsed == null ? java.math.BigDecimal.ZERO : new java.math.BigDecimal(pointsUsed).movePointLeft(1); }
+    public boolean isHasDiscount() { return (discount != null && discount.signum() > 0) || (pointsUsed != null && pointsUsed > 0); }
+    /** What the cakes cost before any discount. */
+    public java.math.BigDecimal getItemsTotal() { return totalPrice == null ? null : totalPrice.add(discount == null ? java.math.BigDecimal.ZERO : discount).add(getPointsDiscount()); }
+    public java.math.BigDecimal getDiscount() { return discount == null ? java.math.BigDecimal.ZERO : discount; }
+    public void setDiscount(java.math.BigDecimal discount) { this.discount = discount; }
+    public String getCouponCode() { return couponCode; }
+    public void setCouponCode(String couponCode) { this.couponCode = couponCode; }
+    public Integer getPointsUsed() { return pointsUsed == null ? 0 : pointsUsed; }
+    public void setPointsUsed(Integer pointsUsed) { this.pointsUsed = pointsUsed; }
 
     public boolean isPaid() { return "PAID".equals(payStatus); }
 

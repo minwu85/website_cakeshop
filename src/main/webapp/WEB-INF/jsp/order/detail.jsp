@@ -40,7 +40,13 @@
           <td class="text-end">$<fmt:formatNumber value="${i.subtotal}" pattern="#,##0.00"/></td></tr>
     </c:forEach>
     </tbody>
-    <tfoot><tr><th colspan="3" class="text-end"><spring:message code="common.total"/></th>
+    <tfoot>
+    <c:if test="${order.hasDiscount}">
+      <tr><td colspan="3" class="text-end"><spring:message code="disc.itemsTotal"/></td><td class="text-end">$<fmt:formatNumber value="${order.itemsTotal}" pattern="#,##0.00"/></td></tr>
+      <c:if test="${order.discount.signum() > 0}"><tr><td colspan="3" class="text-end"><spring:message code="disc.couponLine"/> <c:out value="${order.couponCode}"/></td><td class="text-end">&minus;$<fmt:formatNumber value="${order.discount}" pattern="#,##0.00"/></td></tr></c:if>
+      <c:if test="${order.pointsUsed > 0}"><tr><td colspan="3" class="text-end"><spring:message code="disc.pointsLine" arguments="${order.pointsUsed}"/></td><td class="text-end">&minus;$<fmt:formatNumber value="${order.pointsDiscount}" pattern="#,##0.00"/></td></tr></c:if>
+    </c:if>
+    <tr><th colspan="3" class="text-end"><spring:message code="common.total"/></th>
       <th class="text-end price">$<fmt:formatNumber value="${order.totalPrice}" pattern="#,##0.00"/></th></tr></tfoot>
   </table>
   </div>

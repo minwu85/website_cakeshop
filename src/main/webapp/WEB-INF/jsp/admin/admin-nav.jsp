@@ -11,6 +11,7 @@
   <a class="${fn:startsWith(p, '/admin/messages') ? 'active' : ''}" href="${ctx}/admin/messages">&#128172; Messages<c:if test="${shopUnread > 0}"> <span class="badge bg-danger"><c:out value="${shopUnread}"/></span></c:if></a>
   <c:if test="${sessionScope.loginAdmin.managerUp}">
   <a class="${fn:startsWith(p, '/admin/cakes') || fn:startsWith(p, '/admin/types') ? 'active' : ''}" href="${ctx}/admin/cakes">&#127874; Products</a>
+  <a class="${fn:startsWith(p, '/admin/coupons') ? 'active' : ''}" href="${ctx}/admin/coupons">&#127903; Coupons</a>
   <a class="${fn:startsWith(p, '/admin/users') ? 'active' : ''}" href="${ctx}/admin/users">&#128101; Customers</a>
   <a class="${fn:startsWith(p, '/admin/comments') ? 'active' : ''}" href="${ctx}/admin/comments">&#11088; Reviews</a>
   <a class="${fn:startsWith(p, '/admin/blogs') || fn:startsWith(p, '/admin/team') ? 'active' : ''}" href="${ctx}/admin/blogs">&#128221; Content</a>

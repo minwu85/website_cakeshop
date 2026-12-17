@@ -351,6 +351,55 @@ $b = Read-Body (Get-Page $guest '/cakes/1'); Add-Result 'Review is back without 
 $r = Get-Page $sb '/admin/comments'; Add-Result 'Staff cannot open review moderation' ((Status $r) -eq 403) "status $(Status $r)"
 $r = Get-Page $ma '/admin/comments'; Add-Result 'Manager can open review moderation' ((Status $r) -eq 200) "status $(Status $r)"
 
+# ---------- coupons and loyalty points (1.9.0) ----------
+function Add-ToCart($s, $cake, $qty) { $null = Post-Form $s '/cart/add' @{ cakeId = "$cake"; quantity = "$qty" } '/cakes' }
+function Place-Order($s, $coupon, $pts) { $t = (Get-Date).AddDays(10).ToString('yyyy-MM-ddT15:00'); return Post-Form $s '/order/submit' @{ method = 'PICKUP'; address = ''; requestedTime = $t; remark = ''; coupon = $coupon; points = "$pts" } '/order/confirm' }
+function Num($text) { return [decimal]::Parse(($text -replace ',', ''), [Globalization.CultureInfo]::InvariantCulture) }
+$r = Post-Form $a '/admin/coupons' @{ code = 'TEN'; kind = 'PERCENT'; value = '10'; minOrder = ''; maxUses = ''; startsAt = ''; expiresAt = '' } '/admin/coupons'; Add-Result 'Admin creates a 10 percent coupon' ((Read-Body $r) -match 'Coupon created') 'TEN'
+$r = Post-Form $a '/admin/coupons' @{ code = 'TEN'; kind = 'PERCENT'; value = '10'; minOrder = ''; maxUses = ''; startsAt = ''; expiresAt = '' } '/admin/coupons'; Add-Result 'Admin: duplicate code is refused' ((Read-Body $r) -match 'already exists') 'validation'
+$r = Post-Form $a '/admin/coupons' @{ code = 'HUGE'; kind = 'PERCENT'; value = '95'; minOrder = ''; maxUses = ''; startsAt = ''; expiresAt = '' } '/admin/coupons'; Add-Result 'Admin: 95 percent is refused' ((Read-Body $r) -match 'between 1 and 90') 'validation'
+$r = Post-Form $a '/admin/coupons' @{ code = 'a b'; kind = 'PERCENT'; value = '5'; minOrder = ''; maxUses = ''; startsAt = ''; expiresAt = '' } '/admin/coupons'; Add-Result 'Admin: a code with a space is refused' ((Read-Body $r) -match '3-20 letters') 'validation'
+$r = Post-Form $a '/admin/coupons' @{ code = 'MIN9000'; kind = 'AMOUNT'; value = '5'; minOrder = '9000'; maxUses = '5'; startsAt = ''; expiresAt = '' } '/admin/coupons'; Add-Result 'Admin creates a coupon with a high minimum' ((Read-Body $r) -match 'Coupon created') 'MIN9000'
+$b = Read-Body (Get-Page $a '/admin/coupons'); Add-Result 'Coupon list shows the codes' (($b -match 'TEN') -and ($b -match 'MIN9000') -and ($b -match '10% off')) 'list'
+$r = Get-Page $sb '/admin/coupons'; Add-Result 'Staff cannot open coupons' ((Status $r) -eq 403) "status $(Status $r)"
+$r = Get-Page $ma '/admin/coupons'; Add-Result 'Manager can open coupons' ((Status $r) -eq 200) "status $(Status $r)"
+Add-ToCart $c 5 2
+$b = Read-Body (Get-Page $c '/order/confirm'); Add-Result 'Checkout page has the coupon and points box' (($b -match 'Coupon code') -and ($b -match 'Points to use')) 'form'
+$b = Read-Body (Get-Page $c '/order/confirm?coupon=ten'); Add-Result 'Coupon preview (lower case works) shows the discount and what you pay' (($b -match 'TEN') -and ($b -match 'You pay') -and ($b -match '&minus;\$')) 'preview'
+$b = Read-Body (Get-Page $c '/order/confirm?coupon=NOPE'); Add-Result 'Unknown coupon is explained' ($b -match 'not valid') 'validation'
+$b = Read-Body (Get-Page $c '/order/confirm?coupon=MIN9000'); Add-Result 'Coupon minimum order is explained' ($b -match 'at least \$9000') 'validation'
+$b = Read-Body (Get-Page $c "/order/confirm?coupon=%27%3B+DROP+TABLE+coupon%3B--"); Add-Result 'SQL-looking coupon text is just invalid' (($b -match 'not valid') -and ($b -notmatch 'Exception')) 'safe'
+$b = Read-Body (Get-Page $c '/order/confirm?points=15'); Add-Result 'Points must be in steps of 10' ($b -match 'steps of 10') 'validation'
+$b = Read-Body (Get-Page $c '/order/confirm?points=9999990'); Add-Result 'Points above the balance are refused' ($b -match 'only have') 'validation'
+$b = Read-Body (Get-Page $c '/order/confirm?points=abc'); Add-Result 'Points that are not a number are refused' ($b -match 'whole number') 'validation'
+$r = Place-Order $c 'ten' 0; $ordPath = $r.BaseResponse.ResponseUri.AbsolutePath; $dOrd = [regex]::Match($ordPath, '/order/(\d+)/pay').Groups[1].Value
+Add-Result 'Order placed with the coupon' (($dOrd -ne '') -and ((Read-Body $r) -match 'Order CK')) $ordPath
+$b = Read-Body (Get-Page $c "/order/$dOrd")
+$items = Num ([regex]::Match($b, 'Cakes</td><td class="text-end">\$([\d,\.]+)').Groups[1].Value)
+$off = Num ([regex]::Match($b, 'Coupon TEN</td><td class="text-end">&minus;\$([\d,\.]+)').Groups[1].Value)
+$tot = Num ([regex]::Match($b, 'class="text-end price">\$([\d,\.]+)').Groups[1].Value)
+Add-Result 'Order shows cakes, coupon and total that add up (10 percent)' (($off -eq [math]::Round($items * 0.10, 2)) -and ($tot -eq ($items - $off))) "items $items, coupon $off, total $tot"
+$b = Read-Body (Get-Page $a "/admin/orders/$dOrd"); Add-Result 'Admin order shows the coupon too' (($b -match 'Coupon') -and ($b -match 'TEN')) 'admin detail'
+Add-ToCart $c 5 1
+$r = Place-Order $c 'TEN' 0; Add-Result 'The same customer cannot use the coupon twice' ((Read-Body $r) -match 'already used') 'one use per customer'
+$null = Post-Form $c "/order/$dOrd/cancel" @{} "/order/$dOrd"
+$b = Read-Body (Get-Page $c '/order/confirm?coupon=TEN'); Add-Result 'Cancelling the order gives the coupon back' (($b -notmatch 'already used') -and ($b -match 'You pay')) 'refund'
+$r = Post-Form $a "/admin/coupons/$([regex]::Match((Read-Body (Get-Page $a '/admin/coupons')), '/admin/coupons/(\d+)/off').Groups[1].Value)/off" @{} '/admin/coupons'
+$b = Read-Body (Get-Page $c '/order/confirm?coupon=MIN9000'); Add-Result 'A switched-off coupon no longer works' (((Read-Body $r) -match 'switched off') -and ($b -match 'not valid')) 'toggle'
+$null = Post-Form $a "/admin/coupons/$([regex]::Match((Read-Body (Get-Page $a '/admin/coupons')), '/admin/coupons/(\d+)/on').Groups[1].Value)/on" @{} '/admin/coupons'
+# points
+$b = Read-Body (Get-Page $c '/account/points'); $bal0 = [int][regex]::Match($b, 'display-5 price">(\d+)<').Groups[1].Value
+Add-Result 'Points page shows points earned from the completed order' (($bal0 -gt 0) -and ($b -match 'Earned \(order completed\)')) "balance $bal0"
+$b = Read-Body (Get-Page $c '/order/confirm?points=10'); Add-Result 'Points preview: 10 points = $1 off' (($b -match 'Points \(10\)') -and ($b -match '&minus;\$1\.00')) 'preview'
+$r = Place-Order $c '' 10; $pOrd = [regex]::Match($r.BaseResponse.ResponseUri.AbsolutePath, '/order/(\d+)/pay').Groups[1].Value
+$b = Read-Body (Get-Page $c '/account/points'); $bal1 = [int][regex]::Match($b, 'display-5 price">(\d+)<').Groups[1].Value
+Add-Result 'Using 10 points lowers the balance by 10' (($pOrd -ne '') -and ($bal1 -eq $bal0 - 10) -and ($b -match 'Used at checkout')) "balance $bal1"
+$null = Post-Form $c "/order/$pOrd/cancel" @{} "/order/$pOrd"
+$b = Read-Body (Get-Page $c '/account/points'); $bal2 = [int][regex]::Match($b, 'display-5 price">(\d+)<').Groups[1].Value
+Add-Result 'Cancelling returns the points once' (($bal2 -eq $bal0) -and ($b -match 'Returned \(order cancelled\)')) "balance $bal2"
+$b = Read-Body (Get-Page $c '/account'); Add-Result 'Account overview has a points card' (($b -match 'account/points') -and ($b -match 'Points')) 'overview'
+$b = Read-Body (Get-Page $guest '/account/points'); Add-Result 'Guest cannot see points' ($b -match 'name="userName"') 'sign-in'
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"

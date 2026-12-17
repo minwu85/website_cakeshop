@@ -5,6 +5,7 @@ import com.cakeshop.exception.BusinessException;
 import com.cakeshop.interceptor.SessionKeys;
 import com.cakeshop.service.AccountOverviewService;
 import com.cakeshop.service.AvatarService;
+import com.cakeshop.service.DiscountService;
 import com.cakeshop.service.FavouriteService;
 import com.cakeshop.service.Texts;
 import org.springframework.stereotype.Controller;
@@ -25,9 +26,11 @@ public class AccountHomeController {
     private final AvatarService avatars;
     private final FavouriteService favourites;
     private final Texts texts;
+    private final DiscountService discounts;
 
     public AccountHomeController(AccountOverviewService overview, AvatarService avatars,
-                                 FavouriteService favourites, Texts texts) {
+                                 FavouriteService favourites, Texts texts, DiscountService discounts) {
+        this.discounts = discounts;
         this.overview = overview;
         this.avatars = avatars;
         this.favourites = favourites;
@@ -62,6 +65,13 @@ public class AccountHomeController {
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/account";
+    }
+
+    @GetMapping("/account/points")
+    public String points(@SessionAttribute(SessionKeys.LOGIN_USER) User user, Model model) {
+        model.addAttribute("balance", discounts.balanceOf(user.getUserId()));
+        model.addAttribute("history", discounts.historyOf(user.getUserId()));
+        return "account/points";
     }
 
     @GetMapping("/account/favourites")

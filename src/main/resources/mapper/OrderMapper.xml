@@ -3,9 +3,9 @@
 <mapper namespace="com.cakeshop.mapper.OrderMapper">
 
   <insert id="insertOrder" parameterType="Orders" useGeneratedKeys="true" keyProperty="orderId">
-    INSERT INTO orders (order_no, user_id, total_price, order_status, delivery_method,
+    INSERT INTO orders (order_no, user_id, total_price, discount, coupon_code, points_used, order_status, delivery_method,
                         delivery_address, pickup_time, remark)
-    VALUES (#{orderNo}, #{userId}, #{totalPrice}, #{orderStatus}, #{deliveryMethod},
+    VALUES (#{orderNo}, #{userId}, #{totalPrice}, #{discount}, #{couponCode}, #{pointsUsed}, #{orderStatus}, #{deliveryMethod},
             #{deliveryAddress}, #{pickupTime}, #{remark})
   </insert>
 

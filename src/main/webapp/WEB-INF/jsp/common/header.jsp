@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
-  <link href="${pageContext.request.contextPath}/css/style.css?v=1.8.0" rel="stylesheet">
+  <link href="${pageContext.request.contextPath}/css/style.css?v=1.9.0" rel="stylesheet">
 </head>
 <body class="${isAdminArea ? 'admin' : ''}">
 <nav class="navbar navbar-expand-lg site-nav">

@@ -18,8 +18,29 @@
       <th class="text-end price">$<fmt:formatNumber value="${total}" pattern="#,##0.00"/></th></tr></tfoot>
   </table>
 </div>
+<%-- coupon and points: a small GET form (nothing private in the address); the order form below carries the checked values --%>
+<form class="card card-soft p-3 mb-3" method="get" action="${pageContext.request.contextPath}/order/confirm">
+  <h3 class="h6 text-uppercase text-muted" style="letter-spacing:.08em"><spring:message code="disc.title"/></h3>
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label small" for="coupon"><spring:message code="disc.coupon"/></label>
+      <input class="form-control" id="coupon" name="coupon" maxlength="20" autocomplete="off" value="<c:out value='${couponInput}'/>"></div>
+    <div class="col-md-4"><label class="form-label small" for="points"><spring:message code="disc.points"/></label>
+      <input class="form-control" id="points" name="points" type="number" min="0" step="10" max="${maxPoints}" value="<c:out value='${pointsInput}'/>">
+      <div class="form-text"><spring:message code="disc.pointsHint" arguments="${pointsBalance},${maxPoints}"/></div></div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit"><spring:message code="disc.apply"/></button></div>
+  </div>
+  <c:if test="${not empty discount and not discount.none}">
+    <div class="mt-3 small">
+      <c:if test="${discount.couponDiscount.signum() > 0}"><div class="d-flex justify-content-between"><span><spring:message code="disc.couponLine"/> <strong><c:out value="${discount.couponCode}"/></strong></span><span>&minus;$<fmt:formatNumber value="${discount.couponDiscount}" pattern="#,##0.00"/></span></div></c:if>
+      <c:if test="${discount.pointsUsed > 0}"><div class="d-flex justify-content-between"><span><spring:message code="disc.pointsLine" arguments="${discount.pointsUsed}"/></span><span>&minus;$<fmt:formatNumber value="${discount.pointsDiscount}" pattern="#,##0.00"/></span></div></c:if>
+      <div class="d-flex justify-content-between fw-bold border-top mt-1 pt-1"><span><spring:message code="disc.payable"/></span><span class="price">$<fmt:formatNumber value="${payable}" pattern="#,##0.00"/></span></div>
+    </div>
+  </c:if>
+</form>
 <form class="card card-soft p-4 mb-5" method="post" action="${pageContext.request.contextPath}/order/submit">
   <input type="hidden" name="_csrf" value="${csrfToken}">
+  <input type="hidden" name="coupon" value="<c:out value='${discount.couponCode}'/>">
+  <input type="hidden" name="points" value="${empty discount ? 0 : discount.pointsUsed}">
   <div class="mb-3">
     <label class="form-label d-block"><spring:message code="confirm.how"/></label>
     <div class="form-check form-check-inline">
