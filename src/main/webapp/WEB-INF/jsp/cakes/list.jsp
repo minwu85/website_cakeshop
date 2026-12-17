@@ -7,6 +7,8 @@
   <div class="container"><span class="eyebrow"><spring:message code="cakes.eyebrow"/></span><h1 class="display mt-2"><spring:message code="cakes.title"/></h1></div>
 </div>
 
+<jsp:include page="../common/flash.jsp"/>
+
 <%-- occasion chips: keep the search text and the sort order --%>
 <div class="chips" role="tablist">
   <a class="chip ${empty typeId ? 'active' : ''}" href="${ctx}/cakes?sort=${sort}${empty q ? '' : '&amp;q='}<c:out value='${q}'/>"><spring:message code="cakes.allTypes"/></a>

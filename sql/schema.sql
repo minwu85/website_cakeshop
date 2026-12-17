@@ -235,3 +235,13 @@ CREATE TABLE message (
     FOREIGN KEY (thread_id) REFERENCES message_thread(thread_id),
     FOREIGN KEY (admin_id) REFERENCES admin(admin_id)
 ) ENGINE=InnoDB;
+
+-- 1.7.0: favourites (the heart on cake cards)
+CREATE TABLE favourite (
+    user_id     INT      NOT NULL,
+    cake_id     INT      NOT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, cake_id),
+    FOREIGN KEY (user_id) REFERENCES `user`(user_id),
+    FOREIGN KEY (cake_id) REFERENCES cake(cake_id)
+) ENGINE=InnoDB;

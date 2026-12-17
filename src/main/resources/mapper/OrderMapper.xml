@@ -68,4 +68,8 @@
   <select id="sumRevenue" resultType="java.math.BigDecimal">
     SELECT COALESCE(SUM(total_price), 0) FROM orders WHERE order_status = 'COMPLETED'
   </select>
+  <select id="sumSpentByUser" resultType="java.math.BigDecimal">
+    SELECT COALESCE(SUM(total_price), 0) FROM orders
+    WHERE user_id = #{userId} AND order_status NOT IN ('CANCELLED', 'REJECTED')
+  </select>
 </mapper>

@@ -19,6 +19,36 @@ Entry template / 条目模板:
 
 ---
 
+## 1.7.0 — 2026-12-17 (customer overview, avatar, favourites)
+
+### EN
+- **Main changes:** (1) **Favourites:** a heart on every cake card and on the cake page (outline = not saved, filled = saved); guests see a heart that leads to sign-in. New page "Favourites" lists the saved cakes as normal cards. (2) **My account overview:** `/account` is now a small dashboard — avatar, member-since date, five number cards (orders, ordered so far, favourites, open custom requests, new shop replies, each a link) and the three most recent orders; the old profile form moved to `/account/profile`, and the account menu has Overview / Profile / Favourites / Addresses / Password / My orders. (3) **Profile picture:** upload (JPG/PNG/GIF/WEBP, up to 2 MB) or remove; it shows on the overview and as a small round picture next to the name in the menu; without one the first letter of the name is shown on a coloured circle.
+- **How it is built:** table `favourite` (`sql/migrations/1.7.0.sql`, primary key user+cake so a cake can only be saved once), `FavouriteService`, `AvatarService`, `AccountOverviewService`, `AccountHomeController`; the avatar reuses the existing `user.pic` column and the cake-picture storage; the hearts that are filled come from one extra query per page (`SiteModelAdvice`, errors give "none").
+- **Problem 1 (security) — the file name and type of an upload are not to be trusted.** **Solution:** the avatar goes through the same `ImageStorageService` as cake pictures: the type is detected from the first bytes (so `evil.png` containing text is refused, checked live), the stored name is a random UUID outside the web folder, and the picture is served with `nosniff`. `User.getAvatarUrl()` only turns names that look like our own UUID files into an address (a `../..` or `http://` value in the database gives no picture).
+- **Problem 2 — orphan files.** Replacing or removing a picture must delete the old file, and a failed database update must not leave the new file behind. **Solution:** `AvatarService` saves the file, updates the row, then deletes the old file; if the update fails it deletes the new one (unit-tested for all three cases). The click-through confirms the old URL no longer exists after "Remove".
+- **Problem 3 (security) — "go back to the page I was on" after tapping a heart.** The address comes from the browser. **Solution:** `safeBack()` accepts only plain site paths (starts with one `/`, no `//`, no backslash, no spaces/control/non-ASCII characters, at most 300 characters); anything else goes to the favourites page. Unit-tested with attack strings and checked live with `https://evil.example/`.
+- **Problem 4 — what may be saved.** **Solution:** only existing, **listed** cakes can be added; a cake that was saved and later unlisted stays saved but is hidden from the list and can still be removed; at most 100 favourites per customer; double-adding is harmless (`INSERT IGNORE` + the primary key). A customer's favourites are private to them (checked live with a second customer).
+- **Problem 5 (found by the click-through) — no feedback on the cake list and home page.** Those two pages never printed the flash messages ("Saved to your favourites", and errors such as "up to 100 favourites"), so a failed heart tap would have looked like nothing happened. This is an old gap: any message sent to those pages was silently lost. **Solution:** both pages now include the flash box; the check "Saved to your favourites" failed first and showed it.
+- **Problem 6 — my own test assumption.** The first version of the click-through looked for the filled heart on page 1 of "newest first", but the test cake is the oldest and sits on page 2. **Solution:** the check goes through the cake's own page instead.
+- **Problem 7 — a tool detail.** PowerShell 5.1 has no multipart upload command; the click-through builds the multipart body by hand (`Post-File`) so the avatar upload is tested over real HTTP, including the non-image case.
+- **Verified:** 203 unit tests (10 new for favourites, safe-back, avatar); click-through **202 checks, 0 failed** on fresh data (19 new: guest heart, overview numbers, heart saves and returns to the same page, list page, separate favourites per customer, toggle off, missing and unlisted cake refused, no redirect to another site, non-image refused, real PNG accepted, served as `image/png` with `nosniff`, avatar in the menu, remove, old file gone). Looked at in a real browser: hearts on the cards, overview with the round picture.
+- **Not covered:** drag-and-drop cropping of the picture; loyalty points (planned with coupons in 1.9.0); the heart is a normal form post, so the page reloads on each tap (a small JavaScript upgrade could make it instant).
+
+### 中文
+- **主要改动：** (1) **收藏：** 每张蛋糕卡片和蛋糕页面都有一个爱心（空心＝未收藏，实心＝已收藏）；访客看到的爱心会引导去登录。新的“收藏”页面把收藏的蛋糕显示为普通卡片。(2) **“我的账号”总览：** `/account` 现在是一个小仪表盘——头像、注册日期、五个数字卡片（订单、累计下单、收藏、未完成的定制申请、商店新回复，每个都是链接）和最近三个订单；原来的资料表单移到了 `/account/profile`，账号菜单有 总览 / 资料 / 收藏 / 地址 / 密码 / 我的订单。(3) **头像：** 可上传（JPG/PNG/GIF/WEBP，最大 2 MB）或移除；显示在总览页，以及菜单里名字旁边的小圆图；没有头像时，在彩色圆圈里显示名字的第一个字母。
+- **实现方式：** 新表 `favourite`（`sql/migrations/1.7.0.sql`，主键是用户+蛋糕，所以一个蛋糕只能收藏一次）、`FavouriteService`、`AvatarService`、`AccountOverviewService`、`AccountHomeController`；头像复用现有的 `user.pic` 列和蛋糕图片的存储；哪些爱心是实心，来自每个页面多一次查询（`SiteModelAdvice`，出错时按“没有收藏”处理）。
+- **问题 1（安全）— 上传文件的名字和类型不可信。** **解决：** 头像与蛋糕图片使用同一个 `ImageStorageService`：类型根据开头的字节判断（所以内容是文字的 `evil.png` 会被拒绝，已在线上验证），保存的名字是随机 UUID 且在网站目录之外，并以 `nosniff` 方式提供。`User.getAvatarUrl()` 只会把看起来是我们自己 UUID 文件的名字变成地址（数据库里是 `../..` 或 `http://` 之类的值时不会显示图片）。
+- **问题 2 — 遗留文件。** 替换或移除头像时必须删除旧文件，数据库更新失败时也不能留下新文件。**解决：** `AvatarService` 先保存文件，再更新数据库行，然后删除旧文件；如果更新失败就删除新文件（三种情况都有单元测试）。点击检查还确认了“移除”之后旧地址已不存在。
+- **问题 3（安全）— 点爱心后“回到刚才的页面”。** 这个地址来自浏览器。**解决：** `safeBack()` 只接受普通的站内路径（以单个 `/` 开头，没有 `//`、反斜杠、空格/控制字符/非 ASCII 字符，最长 300 个字符）；其他情况都回到收藏页。已用攻击字符串做单元测试，并用 `https://evil.example/` 在线上验证。
+- **问题 4 — 什么可以收藏。** **解决：** 只有存在且**已上架**的蛋糕才能加入；已收藏后来被下架的蛋糕仍保留在收藏里，但不显示在列表中，仍可移除；每位顾客最多 100 个收藏；重复添加无害（`INSERT IGNORE` 加主键）。顾客的收藏只有自己能看到（已用第二个顾客在线上验证）。
+- **问题 5（点击检查发现）— 蛋糕列表页和首页没有反馈信息。** 这两个页面从来不显示提示消息（“已加入收藏”，以及“最多 100 个收藏”之类的错误），所以点爱心失败时看起来就像什么都没发生。这是一个老缺口：发到这两个页面的任何消息都被悄悄丢掉了。**解决：** 两个页面现在都包含提示框；“已加入收藏”这项检查最先失败，才暴露了这个问题。
+- **问题 6 — 我自己的测试假设。** 点击检查的第一版在“最新优先”的第 1 页找实心爱心，但测试用的蛋糕是最旧的，在第 2 页。**解决：** 改为在该蛋糕自己的页面上检查。
+- **问题 7 — 工具细节。** PowerShell 5.1 没有 multipart 上传命令；点击检查手工构造 multipart 内容（`Post-File`），这样头像上传是通过真实 HTTP 测试的，包括非图片的情况。
+- **已验证：** 203 个单元测试（收藏、safe-back、头像新增 10 个）；在全新数据上点击检查 **202 项，0 项失败**（新增 19 项：访客的爱心、总览数字、点爱心保存并回到同一页面、列表页、每位顾客的收藏互相独立、取消收藏、不存在和已下架的蛋糕被拒、不会跳转到其他网站、非图片被拒、真实 PNG 被接受、以 `image/png` 和 `nosniff` 提供、菜单里的头像、移除、旧文件已删除）。在真实浏览器里看过：卡片上的爱心、带圆形头像的总览。
+- **未覆盖：** 拖拽裁剪头像；积分（计划与优惠券一起放在 1.9.0）；爱心是普通表单提交，每次点击页面会刷新（以后可以用一点 JavaScript 让它即时生效）。
+
+---
+
 ## 1.6.0 — 2026-12-17 (messages)
 
 ### EN

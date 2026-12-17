@@ -24,4 +24,7 @@ public interface UserMapper {
     int updateProfile(User user);
 
     int updatePassword(@Param("userId") Integer userId, @Param("hash") String hash);
+
+    /** Sets (or with null clears) the profile picture file name. */
+    int updatePic(@Param("userId") Integer userId, @Param("pic") String pic);
 }

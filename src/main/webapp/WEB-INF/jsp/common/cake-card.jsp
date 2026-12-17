@@ -4,6 +4,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%-- expects request attribute "cake" (set with <c:set var="cake" ... scope="request"/> by the including page) --%>
 <article class="pcard">
+  <jsp:include page="fav-heart.jsp"/>
   <c:choose>
     <c:when test="${not cake.available}"><span class="ptag SOLD"><spring:message code="common.soldout"/></span></c:when>
     <c:when test="${not empty cake.tag}"><span class="ptag ${cake.tag}"><spring:message code="tag.${cake.tag}"/></span></c:when>

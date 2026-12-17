@@ -42,6 +42,10 @@
     UPDATE `user` SET status = #{status} WHERE user_id = #{userId}
   </update>
 
+  <update id="updatePic">
+    UPDATE `user` SET pic = #{pic} WHERE user_id = #{userId}
+  </update>
+
   <update id="updateProfile" parameterType="User">
     UPDATE `user` SET sex = #{sex}, birthday = #{birthday}, telephone = #{telephone},
                       email = #{email}, address = #{address}

@@ -41,6 +41,7 @@
         <c:choose><c:when test="${cake.available}"><span style="color:#2f8f66">&#9679; <spring:message code="common.available"/></span></c:when><c:otherwise><span style="color:var(--danger)">&#9679; <spring:message code="common.soldout"/></span></c:otherwise></c:choose></div></div>
     </div>
 
+    <div class="mb-2 d-flex align-items-center gap-2"><span class="fav-wrap"><jsp:include page="../common/fav-heart.jsp"/></span><small class="text-muted"><spring:message code="fav.hint"/></small></div>
     <c:choose>
       <c:when test="${cake.available}">
         <form class="d-flex flex-wrap gap-2 align-items-center" method="post" action="${ctx}/cart/add">

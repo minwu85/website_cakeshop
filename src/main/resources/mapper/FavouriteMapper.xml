@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cakeshop.mapper.FavouriteMapper">
+
+  <insert id="insertIgnore">
+    INSERT IGNORE INTO favourite (user_id, cake_id) VALUES (#{userId}, #{cakeId})
+  </insert>
+
+  <delete id="delete">
+    DELETE FROM favourite WHERE user_id = #{userId} AND cake_id = #{cakeId}
+  </delete>
+
+  <select id="selectIds" resultType="java.lang.Integer">
+    SELECT cake_id FROM favourite WHERE user_id = #{userId}
+  </select>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM favourite WHERE user_id = #{userId}
+  </select>
+
+  <select id="selectCakes" resultType="Cake">
+    SELECT c.*, t.type_name,
+           (SELECT AVG(r.rating) FROM comment r WHERE r.cake_id = c.cake_id AND r.status = 1) AS avg_rating,
+           (SELECT COUNT(*) FROM comment r WHERE r.cake_id = c.cake_id AND r.status = 1) AS review_count
+    FROM favourite f JOIN cake c ON c.cake_id = f.cake_id LEFT JOIN cake_type t ON c.type_id = t.type_id
+    WHERE f.user_id = #{userId} AND c.status = 1
+    ORDER BY f.create_time DESC, c.cake_id DESC
+  </select>
+</mapper>

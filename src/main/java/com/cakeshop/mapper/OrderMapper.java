@@ -13,6 +13,9 @@ public interface OrderMapper {
 
     List<Orders> selectByUser(@Param("userId") Integer userId, @Param("offset") int offset, @Param("limit") int limit);
 
+    /** What the customer has ordered so far (cancelled and rejected orders do not count). */
+    BigDecimal sumSpentByUser(@Param("userId") Integer userId);
+
     long countByUser(@Param("userId") Integer userId);
 
     /** status is an optional filter. */

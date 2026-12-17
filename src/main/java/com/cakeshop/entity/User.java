@@ -31,6 +31,13 @@ public class User {
     public void setEmail(String email) { this.email = email; }
     public String getAddress() { return address; }
     public void setAddress(String address) { this.address = address; }
+    private static final java.util.regex.Pattern UPLOAD = java.util.regex.Pattern.compile("^[0-9a-f-]{36}\\.(jpg|png|gif|webp)$");
+
+    /** Address of the profile picture, or null (then the page shows the first letter of the name). */
+    public String getAvatarUrl() { return pic != null && UPLOAD.matcher(pic).matches() ? "/uploads/" + pic : null; }
+
+    public String getInitial() { return userName == null || userName.isEmpty() ? "?" : userName.substring(0, 1).toUpperCase(); }
+
     public String getPic() { return pic; }
     public void setPic(String pic) { this.pic = pic; }
     public Integer getStatus() { return status; }

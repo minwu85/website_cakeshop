@@ -31,9 +31,9 @@ public class AccountController {
 
     // ---------- profile ----------
 
-    @GetMapping("/account")
+    @GetMapping("/account/profile")
     public String profile() {
-        return "account"; // the page reads sessionScope.loginUser, refreshed from the database by the interceptor
+        return "account/profile"; // the page reads sessionScope.loginUser, refreshed from the database by the interceptor
     }
 
     @PostMapping("/account/profile")
@@ -43,7 +43,7 @@ public class AccountController {
                               @RequestParam(defaultValue = "") String telephone,
                               @RequestParam(defaultValue = "") String email,
                               RedirectAttributes redirect) {
-        return run(redirect, "account.saved", "redirect:/account",
+        return run(redirect, "account.saved", "redirect:/account/profile",
                 () -> userService.updateProfile(user.getUserId(), sex, birthday, telephone, email));
     }
 

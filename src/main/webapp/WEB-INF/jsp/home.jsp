@@ -4,6 +4,8 @@
 <jsp:include page="common/header.jsp"><jsp:param name="titleKey" value="title.home"/></jsp:include>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
+<div class="container"><jsp:include page="common/flash.jsp"/></div>
+
 <%-- 1. hero: the cake picture leads --%>
 <section class="hero2">
   <div class="container">

@@ -2,8 +2,8 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-<jsp:include page="common/header.jsp"><jsp:param name="titleKey" value="title.account"/></jsp:include>
-<jsp:include page="account/account-nav.jsp"/>
+<jsp:include page="../common/header.jsp"><jsp:param name="titleKey" value="title.account"/></jsp:include>
+<jsp:include page="account-nav.jsp"/>
 <div class="card card-soft form-narrow p-4">
   <h2 class="h4"><spring:message code="account.title"/></h2>
   <p><spring:message code="account.signedInAs"/> <strong><c:out value="${sessionScope.loginUser.userName}"/></strong></p>
@@ -26,4 +26,4 @@
     <button class="btn btn-berry w-100" type="submit"><spring:message code="account.save"/></button>
   </form>
 </div>
-<jsp:include page="common/footer.jsp"/>
+<jsp:include page="../common/footer.jsp"/>

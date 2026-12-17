@@ -279,6 +279,48 @@ $r = New-Msg $c 'One question too many' 'text' ''; Add-Result 'Message: more tha
 $r = Get-Page $guest '/admin/messages'; Add-Result 'Guest cannot open the shop inbox' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/login') $r.BaseResponse.ResponseUri.AbsolutePath
 $r = Get-Page $c '/admin/messages'; Add-Result 'A customer cannot open the shop inbox' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/login') $r.BaseResponse.ResponseUri.AbsolutePath
 
+# ---------- favourites, avatar, overview (1.7.0) ----------
+function Post-File($session, $path, $field, $fileName, $bytes, $csrfFrom) {
+    $tokenValue = Csrf (Read-Body (Get-Page $session $csrfFrom))
+    $boundary = '----cakeshop' + [guid]::NewGuid().ToString('N')
+    $enc = [Text.Encoding]::GetEncoding('ISO-8859-1')
+    $head = "--$boundary`r`nContent-Disposition: form-data; name=`"_csrf`"`r`n`r`n$tokenValue`r`n--$boundary`r`nContent-Disposition: form-data; name=`"$field`"; filename=`"$fileName`"`r`nContent-Type: application/octet-stream`r`n`r`n"
+    $tail = "`r`n--$boundary--`r`n"
+    $ms = New-Object IO.MemoryStream
+    $h = $enc.GetBytes($head); $ms.Write($h, 0, $h.Length); $ms.Write($bytes, 0, $bytes.Length); $t = $enc.GetBytes($tail); $ms.Write($t, 0, $t.Length)
+    try { return Invoke-WebRequest -UseBasicParsing -Uri ($base + $path) -Method Post -Body $ms.ToArray() -ContentType "multipart/form-data; boundary=$boundary" -WebSession $session -MaximumRedirection 5 } catch { return $_.Exception.Response }
+}
+$b = Read-Body (Get-Page $guest '/cakes'); Add-Result 'Guest sees a heart that leads to sign-in' (($b -match 'fav-link') -and ($b -notmatch 'favourites/\d+/toggle')) 'guest heart'
+$r = Get-Page $guest '/account/favourites'; Add-Result 'Guest cannot open favourites' ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/login') $r.BaseResponse.ResponseUri.AbsolutePath
+$b = Read-Body (Get-Page $c '/account'); Add-Result 'Account overview shows the numbers' (($b -match 'Ordered so far') -and ($b -match 'Recent orders') -and ($b -match 'Upload picture')) 'overview'
+$r = Post-Form $c '/account/favourites/1/toggle' @{ back = '/cakes/1' } '/cakes'; $b = Read-Body $r
+Add-Result 'Heart: cake saved and we return to the same page' (($r.BaseResponse.ResponseUri.AbsoluteUri -like '*/cakes/1') -and ($b -match 'Saved to your favourites') -and ($b -match 'class="fav on"')) $r.BaseResponse.ResponseUri.AbsoluteUri
+$b = Read-Body (Get-Page $c '/account/favourites'); Add-Result 'Favourites page lists the cake' (($b -match 'My favourite cakes') -and ($b -match '/cakes/1"')) 'list'
+$b = Read-Body (Get-Page $c '/account'); Add-Result 'Overview counts the favourite' ($b -match 'Favourites') 'kpi'
+$other2 = Read-Body (Get-Page $other '/account/favourites'); Add-Result "Another customer's favourites are separate" ($other2 -match 'No favourites yet') 'isolation'
+$r = Post-Form $c '/account/favourites/1/toggle' @{ back = '/cakes' } '/cakes'; Add-Result 'Heart again removes it' ((Read-Body $r) -match 'Removed from your favourites') 'toggle'
+$r = Post-Form $c '/account/favourites/99999/toggle' @{ back = '/cakes' } '/cakes'; Add-Result 'Favouriting a missing cake is refused' ((Read-Body $r) -match 'not available') 'validation'
+$tokA = Csrf (Read-Body (Get-Page $a '/admin/cakes'))
+$null = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tokA&action=UNLIST&ids=9&back=/admin/cakes"
+$r = Post-Form $c '/account/favourites/9/toggle' @{ back = '/cakes' } '/cakes'; Add-Result 'Favouriting an unlisted cake is refused' ((Read-Body $r) -match 'not available') 'validation'
+$null = Post-Raw $a '/admin/cakes/bulk' "_csrf=$tokA&action=LIST&ids=9&back=/admin/cakes"
+$r = Post-Form $c '/account/favourites/1/toggle' @{ back = 'https://evil.example/' } '/cakes'
+Add-Result 'Heart cannot redirect to another site' (($r.BaseResponse.ResponseUri.Host -eq 'localhost') -and ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/account/favourites')) $r.BaseResponse.ResponseUri.AbsoluteUri
+$null = Post-Form $c '/account/favourites/1/toggle' @{ back = '/cakes' } '/cakes'
+# avatar
+$r = Post-File $c '/account/avatar' 'avatar' 'evil.png' ([Text.Encoding]::ASCII.GetBytes('this is not a picture at all')) '/account'; Add-Result 'Avatar: a non-image is refused' ((Read-Body $r) -match 'Please choose a JPG') 'content check, not the file name'
+$png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1F, 0x15, 0xC4, 0x89)
+$r = Post-File $c '/account/avatar' 'avatar' 'me.png' $png '/account'; $b = Read-Body $r
+$avatarUrl = [regex]::Match($b, 'src="[^"]*(/uploads/[0-9a-f-]{36}\.png)"').Groups[1].Value
+Add-Result 'Avatar: a real picture is accepted and shown' (($b -match 'Profile picture updated') -and ($avatarUrl -ne '')) $avatarUrl
+$img = $null; try { $img = Invoke-WebRequest -UseBasicParsing -Uri ($base + $avatarUrl) } catch { }
+Add-Result 'Avatar file is served as an image' (($img -ne $null) -and ($img.Headers['Content-Type'] -like 'image/png*') -and ($img.Headers['X-Content-Type-Options'] -eq 'nosniff')) $avatarUrl
+$b = Read-Body (Get-Page $c '/cakes'); Add-Result 'Avatar shows in the menu on every page' ($b -match 'avatar-sm"><img') 'header'
+$r = Post-Form $c '/account/avatar/remove' @{} '/account'; $b = Read-Body $r
+Add-Result 'Avatar: remove returns to the initial letter' (($b -match 'Profile picture removed') -and ($b -notmatch 'avatar-sm"><img')) 'removed'
+$gone = $true; try { $null = Invoke-WebRequest -UseBasicParsing -Uri ($base + $avatarUrl); $gone = $false } catch { }
+Add-Result 'Avatar: the old file is deleted from disk' $gone $avatarUrl
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"
