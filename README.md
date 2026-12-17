@@ -68,13 +68,31 @@ Flow of a request: **browser → interceptors (CSRF, language, sign-in) → cont
 - All output is HTML-escaped; blog text is plain text.
 - No card details are ever collected: payment is a **demo** only.
 
-## Output Overview (v1.0.1)
+## Overview (v2.0.0)
 
-**Home Page**
-<img width="1917" height="1001" alt="image" src="https://github.com/user-attachments/assets/837d2992-e439-4c25-bcfc-3935f1eb451a" />
+**Home Page(EN)**
 
-**Sign in (CN)**
-<img width="1025" height="581" alt="image" src="https://github.com/user-attachments/assets/bd0704da-bbe1-4d69-ba80-d0948ebbe342" />
+<img width="1912" height="1000" alt="image" src="https://github.com/user-attachments/assets/713ff278-3248-4d62-9734-215580f312e9" />
+
+<img width="893" height="992" alt="image" src="https://github.com/user-attachments/assets/acc86490-2e2c-4659-b206-5a6e51b138c1" />
+
+
+**Home Page(CN)**
+
+<img width="1917" height="993" alt="image" src="https://github.com/user-attachments/assets/718f1f3c-ad7a-4fb9-9f9b-52e005342edb" />
+
+
+**Cake Page(EN)**
+
+<img width="857" height="997" alt="image" src="https://github.com/user-attachments/assets/001814c0-91b9-44be-81fb-b48e534472ef" />
+
+
+
+**Sign in (EN)**
+
+<img width="1038" height="788" alt="image" src="https://github.com/user-attachments/assets/06bd5e38-2a7d-415a-8592-2e5b3cf11c14" />
+
+
 
 
 ## Quick start (Windows)
