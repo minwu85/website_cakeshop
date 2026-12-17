@@ -53,4 +53,60 @@
   <update id="updateStatus">
     UPDATE comment SET status = #{status} WHERE comment_id = #{commentId}
   </update>
+
+  <select id="ratingBreakdown" resultType="map">
+    SELECT rating AS stars, COUNT(*) AS n FROM comment WHERE cake_id = #{cakeId} AND status = 1 GROUP BY rating
+  </select>
+
+  <select id="selectById" resultType="Comment">
+    SELECT cm.*, u.user_name, c.cake_name
+    FROM comment cm JOIN `user` u ON u.user_id = cm.user_id JOIN cake c ON c.cake_id = cm.cake_id
+    WHERE cm.comment_id = #{commentId}
+  </select>
+
+  <update id="updateReply">
+    UPDATE comment SET reply_text = #{text}, reply_time = NOW(), reply_admin_id = #{adminId} WHERE comment_id = #{commentId}
+  </update>
+
+  <update id="clearReply">
+    UPDATE comment SET reply_text = NULL, reply_time = NULL, reply_admin_id = NULL WHERE comment_id = #{commentId}
+  </update>
+
+  <sql id="adminFilter">
+    <where>
+      <choose>
+        <when test="filter == 'VISIBLE'">cm.status = 1</when>
+        <when test="filter == 'HIDDEN'">cm.status = 0</when>
+        <when test="filter == 'UNREPLIED'">cm.status = 1 AND cm.reply_text IS NULL</when>
+        <when test="filter == 'LOW'">cm.rating &lt;= 2</when>
+      </choose>
+      <if test="rating != null">AND cm.rating = #{rating}</if>
+      <if test="keyword != null and keyword != ''">
+        AND (c.cake_name LIKE CONCAT('%', #{keyword}, '%') OR u.user_name LIKE CONCAT('%', #{keyword}, '%')
+             OR cm.content LIKE CONCAT('%', #{keyword}, '%'))
+      </if>
+    </where>
+  </sql>
+
+  <select id="selectAdminPage" resultType="Comment">
+    SELECT cm.*, u.user_name, c.cake_name
+    FROM comment cm JOIN `user` u ON u.user_id = cm.user_id JOIN cake c ON c.cake_id = cm.cake_id
+    <include refid="adminFilter"/>
+    ORDER BY cm.comment_id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countAdmin" resultType="long">
+    SELECT COUNT(*) FROM comment cm JOIN `user` u ON u.user_id = cm.user_id JOIN cake c ON c.cake_id = cm.cake_id
+    <include refid="adminFilter"/>
+  </select>
+
+  <select id="adminCounts" resultType="map">
+    SELECT COUNT(*) AS allCount,
+           COALESCE(SUM(status = 1), 0) AS visible,
+           COALESCE(SUM(status = 0), 0) AS hidden,
+           COALESCE(SUM(status = 1 AND reply_text IS NULL), 0) AS unreplied,
+           COALESCE(SUM(rating &lt;= 2), 0) AS low
+    FROM comment
+  </select>
 </mapper>

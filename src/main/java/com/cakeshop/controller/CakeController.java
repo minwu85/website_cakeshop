@@ -70,6 +70,7 @@ public class CakeController {
         model.addAttribute("comments", commentService.forCake(id));
         model.addAttribute("avgRating", commentService.average(id));
         model.addAttribute("commentCount", commentService.count(id));
+        model.addAttribute("breakdown", commentService.breakdown(id));
         model.addAttribute("canComment", user != null && commentService.canComment(user.getUserId(), id));
         return "cakes/detail";
     }

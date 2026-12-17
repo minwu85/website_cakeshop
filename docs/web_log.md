@@ -19,6 +19,36 @@ Entry template / 条目模板:
 
 ---
 
+## 1.8.0 — 2026-12-17 (reviews)
+
+### EN
+- **Main changes:** (1) **Rating breakdown** on every cake page: a big average number with stars, "Based on N review(s)", and five bars (5 stars down to 1) with the count for each. (2) **Shop replies:** staff can answer a review; the reply is shown under it for everyone ("Reply from Cake Shop"), can be edited and can be removed. (3) **Review moderation list** (admin "Reviews"): tabs with counters (All, Visible, Hidden, **Needs a reply**, **Low 1-2 stars**), a search box (cake, customer or text), a stars filter, paging (15 per page), inline reply form, Hide/Show — and after every action the admin returns to the same filtered page.
+- **How it is built:** three new columns on `comment` (`reply_text`, `reply_time`, `reply_admin_id`; `sql/migrations/1.8.0.sql`); `CommentService.breakdown()` turns one `GROUP BY` query into five ready-to-draw rows; one SQL fragment serves the list and its counter with a `<choose>` on a whitelisted filter; reviews are still hidden, never deleted, so a customer cannot post twice for the same cake. Moderation stays Manager/Super only (Staff already cannot open it).
+- **Problem 1 (correctness) — an empty or odd breakdown.** No reviews must not divide by zero; a rating missing from the data must still show a row with 0; a rating that is rare (1 of 501) would draw a 0% bar. **Solution:** always five rows, 5→1; no reviews gives zeros; any non-zero count gets at least a 1% sliver; ratings outside 1-5 in the database are ignored (all unit-tested).
+- **Problem 2 (security) — reply text is typed by staff but shown to everyone.** **Solution:** printed with `<c:out>`; checked live with a reply containing `<i>…</i>` (shown as text). Length 1-500 enforced on the server and in the database column.
+- **Problem 3 (security) — "return to the same list" address.** Same family as 1.3.0 and 1.7.0: the address comes from the browser. **Solution:** `safeBack()` accepts only `/admin/comments` or `/admin/comments?...` (not `/admin/comments/5/hide`, not `/admin/commentsX`, no `//`, backslash, spaces, control or non-ASCII characters, at most 300 characters); tested with attack strings and live with `https://evil.example/`.
+- **Problem 4 — filters coming from the address bar.** **Solution:** the filter is checked against a fixed list (unknown → ALL), the star filter must be a number 1-5, the search text is trimmed, cut to 100 characters and passed as a placeholder; page numbers are clamped. A live test sends `' OR 1=1 --`, `filter=NOPE&rating=99&page=-4` and gets normal pages.
+- **Problem 5 (old gap) — acting on a review that does not exist.** The old hide/show silently did nothing for a wrong id and still said "Comment hidden". **Solution:** every action first loads the review; a missing one gives "Review not found." (live-checked for hide and for reply).
+- **Problem 6 (found by the click-through) — a lost quote character broke the filter query.** While writing the new SQL with a shell command, the shell ate the single quotes inside `'VISIBLE'` (and `'%'`), producing `filter == VISIBLE`, which MyBatis reads as a parameter name: the admin page answered with a database error (503). The 214 unit tests did not see it because they mock the mapper; the real click-through did, with many failures. **Solution:** fixed the five lines; lesson noted: SQL written through shell commands is checked by running the real mapper, and from now on edits like this go through script files instead of inline shell strings.
+- **Problem 7 — wording.** "Based on 1 reviews" read badly in the browser; changed to "review(s)" (中文 has no plural).
+- **Verified:** 214 unit tests (11 new for the breakdown, replies, whitelists, safe-back); click-through **226 checks, 0 failed** on fresh data (24 new: breakdown on the cake page, tabs and counters, each filter, SQL-looking search text, odd parameters, empty and missing-review replies, reply saved and returns to the same list, public reply shown and escaped, needs-a-reply list shrinks, hide/show with return address, missing review reported, reply removed, Staff refused, Manager allowed). Looked at in a real browser: the cake page with the bars and the reply, the admin Reviews list.
+- **Not covered:** customers editing or deleting their own review, a photo on a review, and telling the customer by message when the shop replies (a good small use of the 1.6.0 messages).
+
+### 中文
+- **主要改动：** (1) 每个蛋糕页面都有**评分分布**：大号平均分和星星、“基于 N 条评价”，以及从 5 星到 1 星的五条横条和各自的数量。(2) **店家回复：** 员工可以回复评价；回复显示在评价下面，所有人可见（“蛋糕店的回复”），可以修改也可以删除。(3) **评价管理列表**（后台“Reviews”）：带计数的标签（全部、可见、已隐藏、**待回复**、**低分 1-2 星**）、搜索框（蛋糕、顾客或内容）、星级筛选、分页（每页 15 条）、行内回复表单、隐藏/显示——每次操作之后管理员都回到同一个筛选后的页面。
+- **实现方式：** `comment` 表新增三列（`reply_text`、`reply_time`、`reply_admin_id`；见 `sql/migrations/1.8.0.sql`）；`CommentService.breakdown()` 把一个 `GROUP BY` 查询变成五行可直接绘制的数据；列表和它的计数共用一段 SQL，用 `<choose>` 判断白名单中的筛选值；评价仍然只隐藏不删除，所以顾客不能对同一个蛋糕再发一次。管理仍然只限经理和超级管理员（员工本来就打不开）。
+- **问题 1（正确性）— 空的或奇怪的分布。** 没有评价时不能除以零；某个星级没有数据时仍要显示 0 的一行；很少见的评分（501 条里只有 1 条）会画出 0% 的横条。**解决：** 永远是 5 行（5→1）；没有评价全是 0；任何非零数量至少显示 1% 的细条；数据库里 1-5 以外的评分被忽略（全部有单元测试）。
+- **问题 2（安全）— 回复由员工输入，却展示给所有人。** **解决：** 用 `<c:out>` 输出；已在线上用含 `<i>…</i>` 的回复验证（显示为文字）。长度 1-500 在服务器和数据库列中都有限制。
+- **问题 3（安全）—“回到同一个列表”的地址。** 与 1.3.0、1.7.0 同类：地址来自浏览器。**解决：** `safeBack()` 只接受 `/admin/comments` 或 `/admin/comments?...`（不接受 `/admin/comments/5/hide`、`/admin/commentsX`，也不接受 `//`、反斜杠、空格、控制字符或非 ASCII 字符，最长 300 个字符）；已用攻击字符串测试，并在线上用 `https://evil.example/` 验证。
+- **问题 4 — 来自地址栏的筛选条件。** **解决：** 筛选值对照固定列表检查（未知的当作“全部”），星级必须是 1-5 的数字，搜索文字去空格、截断到 100 个字符并作为占位参数传入；页码会被限制在范围内。线上测试发送了 `' OR 1=1 --`、`filter=NOPE&rating=99&page=-4`，得到的都是正常页面。
+- **问题 5（旧缺口）— 操作不存在的评价。** 旧的隐藏/显示遇到错误的 id 会什么都不做，却仍然提示“评论已隐藏”。**解决：** 每个操作先读取该评价；不存在时提示“Review not found.”（隐藏和回复都已在线上验证）。
+- **问题 6（点击检查发现）— 丢失的引号弄坏了筛选查询。** 用 shell 命令写新的 SQL 时，shell 吃掉了 `'VISIBLE'`（和 `'%'`）里的单引号，变成 `filter == VISIBLE`，MyBatis 把它当成参数名：后台页面返回了数据库错误（503）。214 个单元测试没发现，因为它们模拟了 mapper；真实的点击检查发现了（多项失败）。**解决：** 修好了这五行；教训：通过 shell 命令写的 SQL 必须用真实的 mapper 运行来验证，今后这类修改改用脚本文件，而不是命令行里的内联字符串。
+- **问题 7 — 措辞。** “Based on 1 reviews” 在浏览器里读起来不顺；英文改为 “review(s)”（中文没有复数）。
+- **已验证：** 214 个单元测试（评分分布、回复、白名单、safe-back 新增 11 个）；在全新数据上点击检查 **226 项，0 项失败**（新增 24 项：蛋糕页的评分分布、标签和计数、每个筛选、像 SQL 的搜索文字、奇怪的参数、空回复和不存在的评价、回复保存并回到同一列表、公开显示且被转义的回复、待回复列表减少、带返回地址的隐藏/显示、不存在的评价被提示、删除回复、员工被拒、经理可进入）。在真实浏览器里看过：带横条和回复的蛋糕页、后台评价列表。
+- **未覆盖：** 顾客修改或删除自己的评价、评价配图、店家回复时通过消息通知顾客（正好可以小规模利用 1.6.0 的消息功能）。
+
+---
+
 ## 1.7.0 — 2026-12-17 (customer overview, avatar, favourites)
 
 ### EN

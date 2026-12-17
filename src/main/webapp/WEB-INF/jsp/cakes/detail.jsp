@@ -69,11 +69,23 @@
 
 <jsp:include page="../common/flash.jsp"/>
 <div class="card-soft p-4 mb-4" id="reviews">
-  <h2 class="h4 display"><spring:message code="reviews.title"/>
-    <c:if test="${commentCount > 0}">
-      <small class="stars">&#9733;</small> <small><fmt:formatNumber value="${avgRating}" maxFractionDigits="1"/></small>
-      <small class="text-muted">(<c:out value="${commentCount}"/>)</small>
-    </c:if></h2>
+  <h2 class="h4 display"><spring:message code="reviews.title"/></h2>
+  <c:if test="${breakdown.total > 0}">
+    <div class="rating-box mb-4">
+      <div class="rating-big">
+        <div class="num"><fmt:formatNumber value="${breakdown.average}" minFractionDigits="1" maxFractionDigits="1"/></div>
+        <div class="stars"><c:forEach begin="1" end="${breakdown.rounded}">&#9733;</c:forEach></div>
+        <small class="text-muted"><spring:message code="reviews.basedOn" arguments="${breakdown.total}"/></small>
+      </div>
+      <div class="rating-bars">
+        <c:forEach var="row" items="${breakdown.rows}">
+          <div class="rrow"><span class="lbl"><c:out value="${row.stars}"/> &#9733;</span>
+            <span class="track"><span class="fill" style="width:${row.percent}%"></span></span>
+            <span class="cnt"><c:out value="${row.count}"/></span></div>
+        </c:forEach>
+      </div>
+    </div>
+  </c:if>
   <c:if test="${canComment}">
     <form class="mb-4" method="post" action="${ctx}/comment/add">
       <input type="hidden" name="_csrf" value="${csrfToken}">
@@ -98,6 +110,7 @@
       <span class="stars"><c:forEach begin="1" end="${cm.rating}">&#9733;</c:forEach></span>
       <small class="text-muted"><c:out value="${cm.createTimeText}"/></small>
       <div><c:out value="${cm.content}"/></div>
+      <c:if test="${cm.hasReply}"><div class="shop-reply mt-2"><strong><spring:message code="reviews.shopReply"/></strong> <small class="text-muted"><c:out value="${cm.replyTimeText}"/></small><br><c:out value="${cm.replyText}"/></div></c:if>
     </div>
   </c:forEach>
   <c:if test="${empty comments}"><p class="text-muted mb-0"><spring:message code="reviews.none"/></p></c:if>

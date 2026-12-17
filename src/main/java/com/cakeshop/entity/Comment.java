@@ -14,8 +14,20 @@ public class Comment {
     private String content;
     private Integer status; // 1 visible, 0 hidden by an admin
     private LocalDateTime createTime;
+    private String replyText;      // answer from the shop (1.8.0), null = none
+    private LocalDateTime replyTime;
+    private Integer replyAdminId;
     private String userName; // joined, read-only
     private String cakeName; // joined, read-only
+
+    public boolean isHasReply() { return replyText != null && !replyText.isEmpty(); }
+    public String getReplyTimeText() { return replyTime == null ? "" : replyTime.format(TEXT); }
+    public String getReplyText() { return replyText; }
+    public void setReplyText(String replyText) { this.replyText = replyText; }
+    public LocalDateTime getReplyTime() { return replyTime; }
+    public void setReplyTime(LocalDateTime replyTime) { this.replyTime = replyTime; }
+    public Integer getReplyAdminId() { return replyAdminId; }
+    public void setReplyAdminId(Integer replyAdminId) { this.replyAdminId = replyAdminId; }
 
     public String getCreateTimeText() { return createTime == null ? "" : createTime.format(TEXT); }
 

@@ -153,6 +153,9 @@ CREATE TABLE comment (
     rating      TINYINT  NOT NULL DEFAULT 5,
     content     TEXT,
     status      TINYINT  NOT NULL DEFAULT 1,
+    reply_text     VARCHAR(500) NULL COMMENT 'answer from the shop (1.8.0)',
+    reply_time     DATETIME     NULL,
+    reply_admin_id INT          NULL,
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_comment_cake (cake_id),
     UNIQUE KEY uk_comment_user_cake (user_id, cake_id), -- one review per customer per cake (0.5.0)

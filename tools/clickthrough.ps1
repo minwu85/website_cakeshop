@@ -321,6 +321,36 @@ Add-Result 'Avatar: remove returns to the initial letter' (($b -match 'Profile p
 $gone = $true; try { $null = Invoke-WebRequest -UseBasicParsing -Uri ($base + $avatarUrl); $gone = $false } catch { }
 Add-Result 'Avatar: the old file is deleted from disk' $gone $avatarUrl
 
+# ---------- reviews (1.8.0): breakdown, shop replies, moderation ----------
+$b = Read-Body (Get-Page $guest '/cakes/1'); Add-Result 'Cake page shows the rating breakdown' (($b -match 'rating-bars') -and ($b -match 'Based on 1 review\(s\)') -and ($b -match 'class="rrow"')) 'breakdown'
+$b = Read-Body (Get-Page $a '/admin/comments'); Add-Result 'Admin reviews page has filter tabs and counters' (($b -match 'Needs a reply') -and ($b -match 'Low \(1-2 stars\)') -and ($b -match 'Lovely cake!')) 'tabs'
+$cid = [regex]::Match($b, '/admin/comments/(\d+)/reply"').Groups[1].Value
+$b = Read-Body (Get-Page $a '/admin/comments?filter=UNREPLIED'); Add-Result 'Filter: needs a reply lists the review' ($b -match 'Lovely cake!') 'unreplied'
+$b = Read-Body (Get-Page $a '/admin/comments?filter=LOW'); Add-Result 'Filter: low ratings does not list a 5-star review' ($b -notmatch 'Lovely cake!') 'low'
+$b = Read-Body (Get-Page $a '/admin/comments?rating=5'); Add-Result 'Filter: 5 stars lists it' ($b -match 'Lovely cake!') 'rating 5'
+$b = Read-Body (Get-Page $a '/admin/comments?rating=1'); Add-Result 'Filter: 1 star does not' ($b -notmatch 'Lovely cake!') 'rating 1'
+$b = Read-Body (Get-Page $a '/admin/comments?q=Lovely'); Add-Result 'Search finds the review text' ($b -match 'Lovely cake!') 'search'
+$b = Read-Body (Get-Page $a "/admin/comments?q=zzzzqqqq' OR 1=1 --"); Add-Result 'Search with SQL text finds nothing and does not break' (($b -match 'No reviews match') -and ($b -notmatch 'Exception')) 'safe'
+$b = Read-Body (Get-Page $a '/admin/comments?filter=NOPE&rating=99&page=-4'); Add-Result 'Unknown filter, rating and page are tolerated' (($b -match 'Reviews') -and ($b -notmatch 'Exception')) 'whitelist'
+$r = Post-Form $a "/admin/comments/$cid/reply" @{ text = '   '; back = '/admin/comments' } '/admin/comments'; Add-Result 'Reply: empty text is refused' ((Read-Body $r) -match 'must be 1-500') 'validation'
+$r = Post-Form $a "/admin/comments/99999/reply" @{ text = 'hello'; back = '/admin/comments' } '/admin/comments'; Add-Result 'Reply: missing review is reported' ((Read-Body $r) -match 'Review not found') 'validation'
+$r = Post-Form $a "/admin/comments/$cid/reply" @{ text = 'Thank you! <i>see you soon</i>'; back = '/admin/comments?filter=UNREPLIED' } '/admin/comments'
+Add-Result 'Reply saved and we return to the same filtered list' (((Read-Body $r) -match 'Reply saved') -and ($r.BaseResponse.ResponseUri.AbsoluteUri -like '*filter=UNREPLIED*')) $r.BaseResponse.ResponseUri.AbsoluteUri
+$b = Read-Body (Get-Page $guest '/cakes/1'); Add-Result 'Everyone sees the shop reply under the review' (($b -match 'Reply from Cake Shop') -and ($b -match 'Thank you!')) 'public'
+Add-Result 'Reply text is escaped (no HTML injection)' (($b -notmatch '<i>see you soon</i>') -and ($b -match '&lt;i&gt;see you soon')) 'escaped'
+$b = Read-Body (Get-Page $a '/admin/comments?filter=UNREPLIED'); Add-Result 'Replied review leaves the needs-a-reply list' ($b -notmatch 'Lovely cake!') 'unreplied'
+$r = Post-Form $a "/admin/comments/$cid/hide" @{ back = '/admin/comments?filter=ALL' } '/admin/comments'
+Add-Result 'Hide keeps the admin on the same list' (((Read-Body $r) -match 'Review hidden') -and ($r.BaseResponse.ResponseUri.AbsoluteUri -like '*filter=ALL*')) $r.BaseResponse.ResponseUri.AbsoluteUri
+$b = Read-Body (Get-Page $guest '/cakes/1'); Add-Result 'Hidden review and its reply vanish from the cake page' (($b -notmatch 'Lovely cake!') -and ($b -notmatch 'Thank you!')) 'hidden'
+$b = Read-Body (Get-Page $a '/admin/comments?filter=HIDDEN'); Add-Result 'Hidden filter lists it' ($b -match 'Lovely cake!') 'hidden tab'
+$r = Post-Form $a "/admin/comments/$cid/show" @{ back = 'https://evil.example/' } '/admin/comments'
+Add-Result 'Return address cannot leave the reviews list' (($r.BaseResponse.ResponseUri.Host -eq 'localhost') -and ($r.BaseResponse.ResponseUri.AbsolutePath -like '*/admin/comments')) $r.BaseResponse.ResponseUri.AbsoluteUri
+$r = Post-Form $a "/admin/comments/99999/hide" @{ back = '/admin/comments' } '/admin/comments'; Add-Result 'Hiding a missing review is reported' ((Read-Body $r) -match 'Review not found') 'validation'
+$r = Post-Form $a "/admin/comments/$cid/reply/delete" @{ back = '/admin/comments' } '/admin/comments'; Add-Result 'Shop removes its reply' ((Read-Body $r) -match 'Reply removed') 'flash'
+$b = Read-Body (Get-Page $guest '/cakes/1'); Add-Result 'Review is back without a reply' (($b -match 'Lovely cake!') -and ($b -notmatch 'Reply from Cake Shop')) 'public'
+$r = Get-Page $sb '/admin/comments'; Add-Result 'Staff cannot open review moderation' ((Status $r) -eq 403) "status $(Status $r)"
+$r = Get-Page $ma '/admin/comments'; Add-Result 'Manager can open review moderation' ((Status $r) -eq 200) "status $(Status $r)"
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"

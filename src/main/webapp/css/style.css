@@ -331,3 +331,15 @@ body.admin .site-nav .lang-pill { color: var(--cocoa); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar-sm { width: 1.6rem; height: 1.6rem; font-size: .8rem; }
 .avatar-xl { width: 7rem; height: 7rem; font-size: 2.6rem; }
+
+/* 1.8.0 reviews */
+.rating-box { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; align-items: center; }
+.rating-big { text-align: center; min-width: 8rem; }
+.rating-big .num { font-family: "Playfair Display", serif; font-size: 3rem; line-height: 1; color: var(--strawberry); }
+.rating-bars { flex: 1 1 14rem; max-width: 26rem; }
+.rrow { display: flex; align-items: center; gap: .6rem; font-size: .85rem; margin: .2rem 0; }
+.rrow .lbl { width: 2.4rem; white-space: nowrap; color: #6b5a54; }
+.rrow .track { flex: 1; height: .6rem; border-radius: 99px; background: #f3e6e1; overflow: hidden; }
+.rrow .fill { display: block; height: 100%; background: linear-gradient(90deg, var(--caramel), var(--strawberry)); border-radius: 99px; }
+.rrow .cnt { width: 2rem; text-align: right; color: #8a7a74; }
+.shop-reply { border-left: 3px solid var(--strawberry); background: #fff6f8; padding: .5rem .75rem; border-radius: 0 .6rem .6rem 0; font-size: .92rem; }

@@ -29,7 +29,7 @@ Honest note: the numbers quoted in those articles are vendor/portfolio claims an
 | 1.5.0 | Staff | Roles Super Admin / Manager / Staff with a permission table (staff: orders + messages only), staff list and own profile, who-did-what in the audit log | **done** |
 | 1.6.0 | Messages | Customer ⇄ shop message threads (question about an order or cake), unread badges for both sides | **done** |
 | 1.7.0 | Customer profile | Customer dashboard (orders, points, favourites), avatar upload, **favourites / wishlist** heart on cards | **done** |
-| 1.8.0 | Reviews | Rating breakdown bars, shop replies to reviews, review moderation list with filters | planned |
+| 1.8.0 | Reviews | Rating breakdown bars, shop replies to reviews, review moderation list with filters | **done** |
 | 1.9.0 | Promotions | Coupon codes and loyalty points at checkout, banner on the home page | planned |
 | **2.0.0** | Release | Accessibility pass, performance (image sizes, caching), dark mode, full regression click-through, documentation, final security review | planned |
 
