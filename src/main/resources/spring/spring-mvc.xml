@@ -15,6 +15,10 @@
        appended to the address when a controller answers "redirect:/..." - flash attributes still work -->
   <mvc:annotation-driven ignore-default-model-on-redirect="true"/>
   <mvc:default-servlet-handler/>
+  <!-- 2.0.0 performance: the pages ask for /css/style.css?v=<version>, so files can be cached for 30 days -->
+  <mvc:resources mapping="/css/**" location="/css/" cache-period="2592000"/>
+  <mvc:resources mapping="/js/**" location="/js/" cache-period="2592000"/>
+  <mvc:resources mapping="/images/**" location="/images/" cache-period="2592000"/>
 
   <!-- i18n: texts in i18n/messages*.properties, language remembered in the "lang" cookie -->
   <!-- (the messageSource bean lives in applicationContext.xml so services can use it too) -->

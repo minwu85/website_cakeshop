@@ -343,3 +343,67 @@ body.admin .site-nav .lang-pill { color: var(--cocoa); }
 .rrow .fill { display: block; height: 100%; background: linear-gradient(90deg, var(--caramel), var(--strawberry)); border-radius: 99px; }
 .rrow .cnt { width: 2rem; text-align: right; color: #8a7a74; }
 .shop-reply { border-left: 3px solid var(--strawberry); background: #fff6f8; padding: .5rem .75rem; border-radius: 0 .6rem .6rem 0; font-size: .92rem; }
+
+/* ---------- 2.0.0 accessibility ---------- */
+.skip-link { position: absolute; left: .75rem; top: -4rem; z-index: 2000; background: var(--cocoa); color: #fff; padding: .6rem 1rem; border-radius: 12px; font-weight: 800; text-decoration: none; }
+.skip-link:focus { top: .75rem; color: #fff; }
+main:focus { outline: none; }
+/* a clear ring for keyboard users only (mouse clicks keep the calm look) */
+a:focus-visible, button:focus-visible, summary:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--strawberry-dark); outline-offset: 2px; border-radius: 8px;
+}
+.site-footer a:focus-visible { outline-color: #fff; }
+/* contrast: white text on the pink button and the dark pink link now reach 4.5:1 */
+a { color: #b8325a; }
+a:hover { color: #8f2447; }
+.btn-berry { background: linear-gradient(135deg, #cf3e64, #d84469); }
+.btn-berry:hover { background: linear-gradient(135deg, #bb3558, #cf3e64); color: #fff; }
+.btn-add { background: linear-gradient(135deg, #cf3e64, #d84469); }
+.theme-toggle { border: 1px solid var(--line); background: var(--paper); color: var(--cocoa); width: 2.4rem; height: 2.4rem; border-radius: 50%; line-height: 1; font-size: 1.1rem; cursor: pointer; }
+.theme-toggle:hover { background: var(--blush); }
+
+/* ---------- 2.0.0 dark mode ---------- */
+/* Bootstrap 5.3 switches its own parts with data-bs-theme="dark"; the shop's colours are variables, so we swap the variables
+   and then repaint the few places that used a fixed white. */
+[data-bs-theme="dark"] {
+  --cream: #1c1512;
+  --paper: #2a201b;
+  --blush: #3b2630;
+  --cocoa: #f3e4da;
+  --cocoa-soft: #cdb5a8;
+  --line: #4a3a33;
+  --danger: #ff8a8a;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .4);
+  --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+[data-bs-theme="dark"] body { background: var(--cream); color: var(--cocoa); }
+[data-bs-theme="dark"] body.admin { background: #15100e; }
+[data-bs-theme="dark"] a { color: #ff9ab3; }
+[data-bs-theme="dark"] a:hover { color: #ffc2d1; }
+[data-bs-theme="dark"] .site-nav { background: rgba(28, 21, 18, .92); }
+[data-bs-theme="dark"] body.admin .site-nav { background: #2a1d18; }
+[data-bs-theme="dark"] .lang-pill, [data-bs-theme="dark"] .btn-ghost, [data-bs-theme="dark"] .btn-outline-secondary,
+[data-bs-theme="dark"] .card-soft, [data-bs-theme="dark"] .pcard, [data-bs-theme="dark"] .feature, [data-bs-theme="dark"] .review-card,
+[data-bs-theme="dark"] .fact, [data-bs-theme="dark"] details.more, [data-bs-theme="dark"] .qty, [data-bs-theme="dark"] .chip,
+[data-bs-theme="dark"] .occasion-tile, [data-bs-theme="dark"] .kpi, [data-bs-theme="dark"] .admin-menu, [data-bs-theme="dark"] .bubble,
+[data-bs-theme="dark"] .float-badge { background: var(--paper); color: var(--cocoa); }
+[data-bs-theme="dark"] .btn-ghost:hover, [data-bs-theme="dark"] .chip.active, [data-bs-theme="dark"] .admin-menu a.active { background: #f3e4da; color: #2a1d18; border-color: #f3e4da; }
+[data-bs-theme="dark"] .bubble.me { background: #4a2a37; border-color: #6a3a4d; }
+[data-bs-theme="dark"] .kpi.warn { background: #3b2630; border-color: #7a4456; }
+[data-bs-theme="dark"] .shop-reply { background: #3b2630; }
+[data-bs-theme="dark"] .rrow .track, [data-bs-theme="dark"] .hbar .track { background: #3a2d27; }
+[data-bs-theme="dark"] .hero2, [data-bs-theme="dark"] .page-hero { background: linear-gradient(135deg, #3b2630, #2e2018); }
+[data-bs-theme="dark"] .hero2::before { background: #ffffff; opacity: .06; }
+[data-bs-theme="dark"] .alert-berry { background: #4a2328; color: #ffb4b4; }
+[data-bs-theme="dark"] .alert-mint { background: #1f3a2f; color: #a9e3c8; }
+[data-bs-theme="dark"] .cake-img, [data-bs-theme="dark"] .pcard .pimg { background: #3b2630; }
+[data-bs-theme="dark"] .site-footer { background: #120d0b; color: #e6d2c6; }
+[data-bs-theme="dark"] .site-footer a { color: #e6d2c6; }
+[data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select { background-color: #231a16; color: var(--cocoa); border-color: var(--line); }
+[data-bs-theme="dark"] .form-control::placeholder { color: #9d8479; }
+[data-bs-theme="dark"] .btn-add:disabled { background: #5a4b44; color: #cfc0b8; }
+[data-bs-theme="dark"] .table { --bs-table-color: var(--cocoa); color: var(--cocoa); }
+[data-bs-theme="dark"] .skip-link { background: #f3e4da; color: #2a1d18; }
+[data-bs-theme="dark"] .theme-toggle { background: var(--paper); }

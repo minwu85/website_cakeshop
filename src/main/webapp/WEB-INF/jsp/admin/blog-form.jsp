@@ -8,20 +8,20 @@
       action="${pageContext.request.contextPath}/admin/blogs${isEdit ? '/' : ''}${isEdit ? blog.blogId : ''}">
   <input type="hidden" name="_csrf" value="${csrfToken}">
   <div class="row g-3">
-    <div class="col-md-8"><label class="form-label">Title</label>
-      <input class="form-control" name="title" value="<c:out value='${blog.title}'/>" required maxlength="200"></div>
-    <div class="col-md-2"><label class="form-label">Category</label>
-      <select class="form-select" name="category">
+    <div class="col-md-8"><label class="form-label" for="f-title">Title</label>
+      <input id="f-title" class="form-control" name="title" value="<c:out value='${blog.title}'/>" required maxlength="200"></div>
+    <div class="col-md-2"><label class="form-label" for="f-category">Category</label>
+      <select id="f-category" class="form-select" name="category">
         <option value="KNOWLEDGE" ${blog.category == 'KNOWLEDGE' ? 'selected' : ''}>Knowledge</option>
         <option value="TEAM" ${blog.category == 'TEAM' ? 'selected' : ''}>Team blog</option>
       </select></div>
-    <div class="col-md-2"><label class="form-label">Status</label>
-      <select class="form-select" name="status">
+    <div class="col-md-2"><label class="form-label" for="f-status">Status</label>
+      <select id="f-status" class="form-select" name="status">
         <option value="1" ${blog.status == 1 ? 'selected' : ''}>Published</option>
         <option value="0" ${blog.status == 0 ? 'selected' : ''}>Hidden</option>
       </select></div>
-    <div class="col-12"><label class="form-label">Content (plain text, line breaks are kept)</label>
-      <textarea class="form-control" name="content" rows="14" maxlength="20000" required><c:out value="${blog.content}"/></textarea></div>
+    <div class="col-12"><label class="form-label" for="f-content">Content (plain text, line breaks are kept)</label>
+      <textarea id="f-content" class="form-control" name="content" rows="14" maxlength="20000" required><c:out value="${blog.content}"/></textarea></div>
   </div>
   <div class="mt-4 d-flex gap-2">
     <button class="btn btn-berry" type="submit">Save</button>

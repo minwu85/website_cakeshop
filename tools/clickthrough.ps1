@@ -400,6 +400,43 @@ Add-Result 'Cancelling returns the points once' (($bal2 -eq $bal0) -and ($b -mat
 $b = Read-Body (Get-Page $c '/account'); Add-Result 'Account overview has a points card' (($b -match 'account/points') -and ($b -match 'Points')) 'overview'
 $b = Read-Body (Get-Page $guest '/account/points'); Add-Result 'Guest cannot see points' ($b -match 'name="userName"') 'sign-in'
 
+# ---------- release checks (2.0.0): headers, caching, accessibility ----------
+function Hdr($resp, $name) { try { return [string]$resp.Headers[$name] } catch { return '' } }
+$r = Get-Page $guest '/cakes'
+Add-Result 'Security headers on a public page' (((Hdr $r 'X-Content-Type-Options') -eq 'nosniff') -and ((Hdr $r 'X-Frame-Options') -eq 'DENY') -and ((Hdr $r 'Content-Security-Policy') -match "frame-ancestors 'none'") -and ((Hdr $r 'Referrer-Policy') -ne '') -and ((Hdr $r 'Permissions-Policy') -match 'camera=\(\)')) 'headers'
+Add-Result 'Public pages stay cacheable (no no-store)' ((Hdr $r 'Cache-Control') -notmatch 'no-store') (Hdr $r 'Cache-Control')
+$r = Get-Page $c '/account'; Add-Result 'Account page is no-store' ((Hdr $r 'Cache-Control') -match 'no-store') (Hdr $r 'Cache-Control')
+$r = Get-Page $c '/order/list'; Add-Result 'Order list is no-store' ((Hdr $r 'Cache-Control') -match 'no-store') (Hdr $r 'Cache-Control')
+$r = Get-Page $a '/admin/dashboard'; Add-Result 'Admin page is no-store' ((Hdr $r 'Cache-Control') -match 'no-store') (Hdr $r 'Cache-Control')
+$r = Get-Page $guest '/login'; Add-Result 'Sign-in page is no-store' ((Hdr $r 'Cache-Control') -match 'no-store') (Hdr $r 'Cache-Control')
+$r = Get-Page $guest '/css/style.css?v=2.0.0'; Add-Result 'Stylesheet is cached for a long time' (((Hdr $r 'Cache-Control') -match 'max-age=(\d+)') -and ([int]$Matches[1] -ge 86400)) (Hdr $r 'Cache-Control')
+$r = Get-Page $guest '/js/app.js?v=2.0.0'; Add-Result 'Script is cached for a long time' (((Hdr $r 'Cache-Control') -match 'max-age=(\d+)') -and ([int]$Matches[1] -ge 86400)) (Hdr $r 'Cache-Control')
+$r = Get-Page $guest '/images/cakes/hero.svg'; Add-Result 'Images are cached and still served' (((Status $r) -eq 200) -and ((Hdr $r 'Cache-Control') -match 'max-age')) (Hdr $r 'Cache-Control')
+$b = Read-Body (Get-Page $guest '/')
+Add-Result 'Skip link, main landmark and menu label exist' (($b -match 'class="skip-link" href="#main"') -and ($b -match '<main class="container" id="main"') -and ($b -match '<nav [^>]*aria-label="Main menu"')) 'landmarks'
+Add-Result 'Dark mode switch and early theme script exist' (($b -match 'id="themeToggle"') -and ($b -match "data-bs-theme") -and ($b -match 'prefers-color-scheme')) 'dark mode'
+Add-Result 'Current page is marked in the menu (aria-current)' ($b -match 'aria-current="page"') 'nav'
+$bz = Read-Body (Get-Page (New-Object Microsoft.PowerShell.Commands.WebRequestSession) '/?lang=zh'); Add-Result 'Chinese: skip link and menu label are translated' (($bz -match '\u8df3\u5230\u4e3b\u8981\u5185\u5bb9') -and ($bz -match '\u4e3b\u83dc\u5355')) 'zh'
+# every label points at a control that exists, every image has alt text, on a wide set of pages
+$pages = @(@($guest,'/'),@($guest,'/cakes'),@($guest,'/cakes/1'),@($guest,'/login'),@($guest,'/register'),@($guest,'/knowledge'),@($guest,'/blog'),
+  @($c,'/account'),@($c,'/account/profile'),@($c,'/account/password'),@($c,'/account/addresses'),@($c,'/account/favourites'),@($c,'/account/points'),
+  @($c,'/cart'),@($c,'/order/list'),@($c,'/order/messages'),@($c,'/order/custom'),
+  @($a,'/admin/dashboard'),@($a,'/admin/orders'),@($a,'/admin/cakes'),@($a,'/admin/cakes/new'),@($a,'/admin/comments'),@($a,'/admin/coupons'),@($a,'/admin/users'),@($a,'/admin/admins'),@($a,'/admin/profile'),@($a,'/admin/password'),@($a,'/admin/custom'),@($a,'/admin/messages'))
+$badLabels = @(); $badImgs = @(); $dupIds = @(); $checked = 0
+foreach ($p in $pages) {
+    $resp = Get-Page $p[0] $p[1]; if ((Status $resp) -ne 200) { continue }
+    $h = Read-Body $resp; $checked++
+    $ids = [regex]::Matches($h, '\sid="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+    foreach ($f in [regex]::Matches($h, '<label[^>]*\sfor="([^"]+)"')) { if ($ids -notcontains $f.Groups[1].Value) { $badLabels += "$($p[1]) -> $($f.Groups[1].Value)" } }
+    if ([regex]::Matches($h, '<label(?![^>]*\sfor=)[^>]*>') | Where-Object { $_.Value -notmatch 'form-check-label' -and $_.Value -notmatch 'for=' } | Where-Object { $true }) { $badLabels += "$($p[1]) has a label without for" }
+    foreach ($i in [regex]::Matches($h, '<img\b[^>]*>')) { if ($i.Value -notmatch '\salt=') { $badImgs += "$($p[1])" } }
+    $dups = $ids | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name }
+    foreach ($d in $dups) { $dupIds += "$($p[1]) id=$d" }
+}
+Add-Result "Every label points at a real field ($checked pages)" ($badLabels.Count -eq 0) (($badLabels | Select-Object -First 5) -join '; ')
+Add-Result 'Every image has an alt attribute' ($badImgs.Count -eq 0) (($badImgs | Select-Object -First 5) -join '; ')
+Add-Result 'No duplicate element ids on a page' ($dupIds.Count -eq 0) (($dupIds | Select-Object -First 5) -join '; ')
+
 # ---------- security checks ----------
 try { $x = Invoke-WebRequest -UseBasicParsing -Uri "$base/cart/add" -Method Post -Body @{ cakeId = 1 } -WebSession $c; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
 Add-Result 'POST without CSRF token is 403' ($code -eq 403) "status $code"

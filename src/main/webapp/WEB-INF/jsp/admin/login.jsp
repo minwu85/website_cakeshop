@@ -6,10 +6,10 @@
   <c:if test="${not empty error}"><div class="alert alert-berry"><c:out value="${error}"/></div></c:if>
   <form method="post" action="${pageContext.request.contextPath}/admin/login">
   <input type="hidden" name="_csrf" value="${csrfToken}">
-    <div class="mb-3"><label class="form-label">Admin name</label>
-      <input class="form-control" name="adminName" value="<c:out value='${adminName}'/>" required></div>
-    <div class="mb-3"><label class="form-label">Password</label>
-      <input class="form-control" type="password" name="password" required></div>
+    <div class="mb-3"><label class="form-label" for="f-adminName">Admin name</label>
+      <input id="f-adminName" class="form-control" name="adminName" value="<c:out value='${adminName}'/>" required></div>
+    <div class="mb-3"><label class="form-label" for="f-password">Password</label>
+      <input id="f-password" class="form-control" type="password" name="password" required></div>
     <button class="btn btn-berry w-100" type="submit">Sign in</button>
   </form>
 </div>

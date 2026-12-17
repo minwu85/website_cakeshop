@@ -5,7 +5,7 @@
 <c:set var="reqPath2" value="${requestScope['javax.servlet.forward.servlet_path']}"/>
 <c:choose>
   <c:when test="${fn:startsWith(reqPath2, '/admin')}">
-    <footer>Cake Shop admin &middot; v1.9.0</footer>
+    <footer>Cake Shop admin &middot; v2.0.0</footer>
   </c:when>
   <c:otherwise>
     <footer class="site-footer">
@@ -42,13 +42,13 @@
         </div>
         <div class="legal d-flex flex-wrap justify-content-between gap-2">
           <span>&copy; Cake Shop &middot; <spring:message code="footer.demo"/></span>
-          <span>v1.9.0 &middot; <a href="${pageContext.request.contextPath}/admin/login"><spring:message code="footer.staff"/></a></span>
+          <span>v2.0.0 &middot; <a href="${pageContext.request.contextPath}/admin/login"><spring:message code="footer.staff"/></a></span>
         </div>
       </div>
     </footer>
   </c:otherwise>
 </c:choose>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="${pageContext.request.contextPath}/js/app.js?v=1.5.0"></script>
+<script src="${pageContext.request.contextPath}/js/app.js?v=2.0.0"></script>
 </body>
 </html>

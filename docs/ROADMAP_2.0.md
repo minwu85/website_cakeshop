@@ -31,7 +31,7 @@ Honest note: the numbers quoted in those articles are vendor/portfolio claims an
 | 1.7.0 | Customer profile | Customer dashboard (orders, points, favourites), avatar upload, **favourites / wishlist** heart on cards | **done** |
 | 1.8.0 | Reviews | Rating breakdown bars, shop replies to reviews, review moderation list with filters | **done** |
 | 1.9.0 | Promotions | Coupon codes and loyalty points at checkout (home-page banner left for later) | **done** |
-| **2.0.0** | Release | Accessibility pass, performance (image sizes, caching), dark mode, full regression click-through, documentation, final security review | planned |
+| **2.0.0** | Release | Accessibility pass, performance (image sizes, caching), dark mode, full regression click-through, documentation, final security review | **done** |
 
 ## Working rules / 工作规则
 

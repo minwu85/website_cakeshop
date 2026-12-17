@@ -41,8 +41,8 @@
   <input type="hidden" name="_csrf" value="${csrfToken}">
   <input type="hidden" name="coupon" value="<c:out value='${discount.couponCode}'/>">
   <input type="hidden" name="points" value="${empty discount ? 0 : discount.pointsUsed}">
-  <div class="mb-3">
-    <label class="form-label d-block"><spring:message code="confirm.how"/></label>
+  <div class="mb-3" role="radiogroup" aria-labelledby="how-label">
+    <div class="form-label d-block" id="how-label"><spring:message code="confirm.how"/></div>
     <div class="form-check form-check-inline">
       <input class="form-check-input" type="radio" name="method" id="m1" value="PICKUP" ${method == 'DELIVERY' ? '' : 'checked'}>
       <label class="form-check-label" for="m1"><spring:message code="confirm.pickup"/></label></div>
@@ -50,9 +50,9 @@
       <input class="form-check-input" type="radio" name="method" id="m2" value="DELIVERY" ${method == 'DELIVERY' ? 'checked' : ''}>
       <label class="form-check-label" for="m2"><spring:message code="confirm.delivery"/></label></div>
   </div>
-  <div class="mb-3"><label class="form-label"><spring:message code="confirm.address"/></label>
+  <div class="mb-3"><label class="form-label" for="addr"><spring:message code="confirm.address"/></label>
     <c:if test="${not empty addresses}">
-      <select class="form-select mb-2" onchange="if (this.value) { document.getElementById('addr').value = this.value; }">
+      <select class="form-select mb-2" aria-label="<spring:message code='confirm.pickSaved' javaScriptEscape='false'/>" onchange="if (this.value) { document.getElementById('addr').value = this.value; }">
         <option value=""><spring:message code="confirm.pickSaved"/></option>
         <c:forEach var="a" items="${addresses}">
           <option value="<c:out value='${a.oneLine}'/>"><c:out value="${a.oneLine}"/></option>
@@ -61,12 +61,12 @@
     </c:if>
     <input class="form-control" id="addr" name="address" maxlength="255" value="<c:out value='${address}'/>">
     <div class="form-text"><a href="${pageContext.request.contextPath}/account/addresses"><spring:message code="confirm.manageAddresses"/></a></div></div>
-  <div class="mb-3"><label class="form-label"><spring:message code="confirm.time"/></label>
-    <input class="form-control" type="datetime-local" name="requestedTime" min="${earliest}" required
+  <div class="mb-3"><label class="form-label" for="f-requestedTime"><spring:message code="confirm.time"/></label>
+    <input id="f-requestedTime" class="form-control" type="datetime-local" name="requestedTime" min="${earliest}" required
            value="<c:out value='${requestedTime}'/>">
     <div class="form-text"><spring:message code="confirm.earliest"/> <c:out value="${earliest}"/></div></div>
-  <div class="mb-3"><label class="form-label"><spring:message code="confirm.remark"/></label>
-    <textarea class="form-control" name="remark" rows="2" maxlength="500"><c:out value="${remark}"/></textarea></div>
+  <div class="mb-3"><label class="form-label" for="f-remark"><spring:message code="confirm.remark"/></label>
+    <textarea id="f-remark" class="form-control" name="remark" rows="2" maxlength="500"><c:out value="${remark}"/></textarea></div>
   <p class="text-muted small"><spring:message code="confirm.payHint"/></p>
   <div class="d-flex gap-2">
     <button class="btn btn-berry" type="submit"><spring:message code="confirm.place"/></button>

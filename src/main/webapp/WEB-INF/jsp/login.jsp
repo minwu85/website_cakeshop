@@ -8,10 +8,10 @@
   <c:if test="${not empty error}"><div class="alert alert-berry"><c:out value="${error}"/></div></c:if>
   <form method="post" action="${pageContext.request.contextPath}/login">
     <input type="hidden" name="_csrf" value="${csrfToken}">
-    <div class="mb-3"><label class="form-label"><spring:message code="auth.username"/></label>
-      <input class="form-control" name="userName" value="<c:out value='${userName}'/>" required></div>
-    <div class="mb-3"><label class="form-label"><spring:message code="auth.password"/></label>
-      <input class="form-control" type="password" name="password" required></div>
+    <div class="mb-3"><label class="form-label" for="f-userName"><spring:message code="auth.username"/></label>
+      <input id="f-userName" class="form-control" name="userName" value="<c:out value='${userName}'/>" required></div>
+    <div class="mb-3"><label class="form-label" for="f-password"><spring:message code="auth.password"/></label>
+      <input id="f-password" class="form-control" type="password" name="password" required></div>
     <button class="btn btn-berry w-100" type="submit"><spring:message code="auth.signin.title"/></button>
   </form>
   <p class="mt-3 mb-0"><spring:message code="auth.noAccount"/> <a href="${pageContext.request.contextPath}/register"><spring:message code="nav.register"/></a></p>

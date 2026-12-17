@@ -83,7 +83,6 @@ public class CakeController {
         }
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(ImageStorageService.contentTypeOf(name)))
-                .header("X-Content-Type-Options", "nosniff")
                 .cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic())
                 .body(new FileSystemResource(file));
     }

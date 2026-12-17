@@ -22,7 +22,7 @@ public class DevServer {
         Tomcat tomcat = new Tomcat();
         tomcat.setBaseDir(Files.createTempDirectory("cakeshop-tomcat").toString());
         tomcat.setPort(port);
-        tomcat.getConnector();
+        tomcat.getConnector().setProperty("compression", "on"); // gzip for text (a real Tomcat: same attribute on <Connector>)
         // Classes and resources come from target/classes via the class path; JSPs and WEB-INF/web.xml from the folder.
         tomcat.addWebapp(context, webapp.getAbsolutePath());
         tomcat.start();

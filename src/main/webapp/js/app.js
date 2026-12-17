@@ -1,10 +1,28 @@
 /* Cake Shop front-end behaviour (plain JavaScript, no library).
    - menu shadow when the page is scrolled
    - cards and sections fade in when they come into view
+   - the light/dark switch
    - the quantity +/- buttons
    - a cake picture that fails to load is replaced by a cake emoji */
 (function () {
   'use strict';
+
+  // light / dark switch: the choice is remembered; the page already has data-bs-theme (set in the head)
+  var toggle = document.getElementById('themeToggle');
+  function showTheme() {
+    var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    if (toggle) { toggle.setAttribute('aria-pressed', dark ? 'true' : 'false'); toggle.firstElementChild.innerHTML = dark ? '&#9728;' : '&#9790;'; }
+    var meta = document.querySelector('meta[name=theme-color]'); if (meta) { meta.setAttribute('content', dark ? '#1c1512' : '#e8567a'); }
+  }
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-bs-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) { /* private mode: the choice just is not remembered */ }
+      showTheme();
+    });
+  }
+  showTheme();
 
   var nav = document.querySelector('.site-nav');
   function onScroll() { if (nav) { nav.classList.toggle('scrolled', window.scrollY > 8); } }

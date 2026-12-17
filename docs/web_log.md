@@ -19,6 +19,36 @@ Entry template / 条目模板:
 
 ---
 
+## 2.0.0 — 2026-12-18 (release polish)
+
+### EN
+- **Main changes:** the last step of the roadmap: no new shop feature, but the whole site was checked and hardened. (1) **Dark mode** with a switch in the menu (remembers the choice, follows the computer's setting the first time, no white flash). (2) **Accessibility:** "Skip to main content" link, labelled menu and main area, the current page marked for screen readers, a clear focus ring for keyboard users, every form label tied to its field, radio groups named, messages announced (`role="alert"/"status"`), better colour contrast. (3) **Performance:** css/js/images cached for 30 days (the pages ask for `?v=<version>`, so a new version is fetched at once), text compressed on the dev server. (4) **Security review:** browser protection headers on every page and "do not store" on all private pages. (5) Version 2.0.0 everywhere, a full regression run.
+- **Security review — what was already good (checked, not changed):** CSRF token on every POST; session cookie HttpOnly and a new session id after login; password-guessing lock; BCrypt passwords; the admin is re-read from the database on every request; role table for staff areas; "return to" addresses only accept local paths; uploads accept only real pictures with random names; all user text is printed with `<c:out>`; all SQL uses parameters.
+- **Problem 1 (security) — no browser protection headers.** The site could be put inside another site's frame (click-jacking) and nothing stopped a browser from guessing content types. **Solution:** `SecurityHeadersFilter` adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a Content-Security-Policy with `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`, `Referrer-Policy` and `Permissions-Policy` to every answer.
+- **Problem 2 (privacy) — private pages could be cached.** After signing out, the Back button could show the previous person's orders from the browser cache on a shared computer. **Solution:** `Cache-Control: no-store` for /account, /cart, /order, /comment, /admin, /login, /register (whole path segments only: tested that "/ordering" is not treated as private).
+- **Problem 3 — 45 form labels were not connected to their fields.** A screen reader could not say which field it was in, and clicking a label did not focus the field. **Solution:** a script linked them (`for` + `id`); the click-through now checks, on 29 pages, that every label points at a real field, every image has `alt`, and no id is used twice.
+- **Problem 4 (my own mistake, caught at once) — the first version of that script broke `login.jsp`.** It stopped at the first `>`, which sits inside `<c:out …/>` within an attribute, and pasted the new id into the wrong place. **Solution:** reverted the files with git and re-ran a parser that skips quoted text; the diff was read before going on.
+- **Problem 5 — colour contrast.** White text on the pink button (about 3.7:1) and the pink links were below the 4.5:1 guideline. **Solution:** darker pink for buttons and links.
+- **Problem 6 (found by the click-through) — the header was sent twice.** The picture controller already set `nosniff`, the filter now sets it too, so the browser got "nosniff, nosniff" and an old check failed. **Solution:** the filter is the only place.
+- **Problem 7 (test detail) — the Chinese-page check changed the guest's language cookie,** and a later "account is disabled" check looked for English text. **Solution:** that check now uses its own session.
+- **Verified:** 235 unit tests; click-through on fresh data 270 checks, 0 failures (16 new: headers, no-store on private pages, cache time of css/js/images, skip link and landmarks, dark switch, Chinese labels, label/alt/id checks on 29 pages); dark mode looked at in the browser (home, cake page, admin dashboard) and the switch works with saved choice.
+- **Not covered / honest limits:** no real screen-reader test and no automated audit tool (axe, Lighthouse) was run; the dark colours were checked by eye only. Scripts in the pages are still inline, so the policy has no `script-src` (next step: move them into app.js and add a nonce). Bootstrap and fonts still come from a CDN without integrity hashes. For a real server over HTTPS also set the session cookie `Secure` (and SameSite) and turn on compression in Tomcat. The login lock is kept in memory (one server). No dependency vulnerability scan (OWASP) was run. The shop banner for offers (from 1.9.0) is still open.
+
+### 中文
+- **主要改动：** 路线图的最后一步：没有新的商店功能，而是把整个网站检查并加固。（1）**深色模式**：菜单里有开关（记住选择，第一次跟随电脑设置，不会闪白）。（2）**无障碍：**“跳到主要内容”链接、带名称的菜单和主体区域、为读屏软件标出当前页面、键盘用户看得见的焦点框、每个表单标签都和输入框关联、单选组有名称、提示信息会被朗读（`role="alert"/"status"`）、颜色对比更好。（3）**性能：** css/js/图片缓存 30 天（页面请求 `?v=<版本>`，所以新版本立即生效），开发服务器压缩文本。（4）**安全审查：** 每个页面都有浏览器保护头，所有私人页面“不存储”。（5）版本全部改为 2.0.0，并做了完整回归测试。
+- **安全审查 — 原本就做得好的（已检查，未改动）：** 每个 POST 有 CSRF 令牌；会话 cookie 为 HttpOnly，登录后换新会话 id；猜密码锁定；BCrypt 密码；管理员每次请求都从数据库重新读取；员工区域有权限表；“返回”地址只接受本站路径；上传只接受真实图片并使用随机文件名；所有用户文字用 `<c:out>` 输出；所有 SQL 使用参数。
+- **问题 1（安全）— 没有浏览器保护头。** 网站可以被放进别人网站的框架里（点击劫持），也没有阻止浏览器猜测内容类型。**解决：** `SecurityHeadersFilter` 给每个响应加上 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、含 `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` 的 Content-Security-Policy、`Referrer-Policy` 和 `Permissions-Policy`。
+- **问题 2（隐私）— 私人页面可能被缓存。** 在共用电脑上退出登录后，“后退”按钮可能从浏览器缓存里显示上一个人的订单。**解决：** /account、/cart、/order、/comment、/admin、/login、/register 使用 `Cache-Control: no-store`（只按完整路径段匹配：已测试“/ordering”不会被当作私人页面）。
+- **问题 3 — 45 个表单标签没有和输入框关联。** 读屏软件说不出当前是哪个字段，点击标签也不会聚焦输入框。**解决：** 用脚本关联（`for` + `id`）；点击检查现在会在 29 个页面上检查：每个标签都指向真实字段、每张图片都有 `alt`、没有重复 id。
+- **问题 4（我自己的错误，立刻发现）— 第一版脚本弄坏了 `login.jsp`。** 它在第一个 `>` 处停止，而那个 `>` 在属性里的 `<c:out …/>` 中，于是把新 id 插到了错误位置。**解决：** 用 git 还原文件，改用会跳过引号内文字的解析器重新运行，并在继续之前检查了差异。
+- **问题 5 — 颜色对比。** 粉色按钮上的白字（约 3.7:1）和粉色链接低于 4.5:1 的建议值。**解决：** 按钮和链接改用更深的粉色。
+- **问题 6（点击检查发现）— 头信息被发送了两次。** 图片控制器本来就设置了 `nosniff`，过滤器现在也设置，浏览器收到“nosniff, nosniff”，导致旧检查失败。**解决：** 只保留过滤器这一处。
+- **问题 7（测试细节）— 中文页面的检查改变了访客的语言 cookie，** 之后检查“账号已被禁用”时找的是英文。**解决：** 该检查改用单独的会话。
+- **已验证：** 235 个单元测试；在全新数据上点击检查 270 项，0 失败（新增 16 项：保护头、私人页面 no-store、css/js/图片缓存时间、跳转链接和区域标记、深色开关、中文标签、29 个页面的标签/alt/id 检查）；在浏览器里查看了深色模式（首页、蛋糕页、管理后台），开关可用且会保存选择。
+- **未覆盖 / 诚实的限制：** 没有用真实读屏软件测试，也没有运行自动审计工具（axe、Lighthouse）；深色配色只是目测。页面里的脚本仍是内联的，所以策略里没有 `script-src`（下一步：移到 app.js 并加 nonce）。Bootstrap 和字体仍来自 CDN，没有完整性哈希。真实服务器使用 HTTPS 时，还要把会话 cookie 设为 `Secure`（及 SameSite），并在 Tomcat 里开启压缩。登录锁定保存在内存（单台服务器）。没有运行依赖漏洞扫描（OWASP）。1.9.0 的“优惠横幅”仍未做。
+
+---
+
 ## 1.9.0 — 2026-12-17 (coupons and loyalty points)
 
 ### EN

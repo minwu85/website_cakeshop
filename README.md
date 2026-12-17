@@ -5,7 +5,7 @@ It is a learning project: customers browse and order cakes, administrators run t
 
 > 中文说明在本文件后半部分 / Chinese version below: [中文](#中文说明)
 
-**Current version:** 1.9.0 · **Status:** first release. 140 tests pass (including the database tests on real MySQL) and a scripted click-through of 67 checks passes on Tomcat 9 (see [Status](#status)).
+**Current version:** 2.0.0 · **Status:** release 2.0.0. 235 unit tests pass and a scripted click-through of 270 checks passes on the built-in Tomcat 9 test server (see [Status](#status)).
 
 ---
 
@@ -128,12 +128,13 @@ Exact commands for this machine (paths, PowerShell syntax): [docs/BUILD_AND_RUN.
 | 1.7 | Customer overview, profile picture, favourites (heart) |
 | 1.8 | Reviews: rating breakdown, shop replies, moderation list with filters |
 | 1.9 | Coupon codes and loyalty points at checkout |
+| 2.0 | Release polish: dark mode, accessibility, caching, security headers, full regression run |
 
 The plan up to 2.0.0 (custom cake orders, staff roles, messages, favourites, coupons...) is in [docs/ROADMAP_2.0.md](docs/ROADMAP_2.0.md).
 
 ## Status
 
-- **Verified:** the code compiles; 135 unit tests pass without a database; 5 database tests pass on a real MySQL 8 (`mvn test -Pdb`); `tools/clickthrough.ps1` drives the running site on Tomcat 9 through 67 checks (public pages, registration, shopping, payment, admin order handling, reviews, uploads, security rules) and all pass.
+- **Verified:** the code compiles; 235 unit tests pass without a database; 5 database tests passed on a real MySQL 8 at 1.0.0 (`mvn test -Pdb`, not re-run since); `tools/clickthrough.ps1` drives the running site (Tomcat 9, real MySQL 8) through 270 checks (public pages, registration, shopping, coupons and points, payment, admin order handling, reviews, messages, custom orders, staff roles, uploads, security headers, accessibility) and all pass.
 - **Not verified:** a real SMTP server (e-mail is off by default), a browser with JavaScript (the script sends HTTP requests, it is not a browser), load and many users at once.
 - **Known limits:** payment is a demo; e-mail is off until an SMTP server is configured; the admin screens are English only; there is no "forgot password".
 
@@ -151,7 +152,7 @@ MIT, see [LICENSE](LICENSE).
 
 **蛋糕店**是一个用 **Java + MySQL** 和经典 **SSM**（Spring、Spring MVC、MyBatis）加 JSP 页面编写的在线蛋糕店。这是一个学习项目：顾客浏览并订购蛋糕，管理员经营店铺，每个版本都有文档记录。
 
-**当前版本：** 1.9.0 · **状态：** 第一个正式版本。140 个测试通过（含在真实 MySQL 上的数据库测试），并且在 Tomcat 9 上用脚本完整点击检查了 67 项，全部通过。
+**当前版本：** 2.0.0 · **状态：** 2.0.0 发布版。235 个单元测试通过，并且在内置的 Tomcat 9 测试服务器上用脚本点击检查了 270 项，全部通过。
 
 ## 功能
 
@@ -205,7 +206,7 @@ Java 11+（在 JDK 21 上测试）、Maven、Spring 5.3、Spring MVC、MyBatis 3
 
 ## 状态
 
-- **已验证：** 代码可编译；135 个单元测试（无需数据库）通过；5 个数据库测试在真实 MySQL 8 上通过（`mvn test -Pdb`）；`tools/clickthrough.ps1` 在 Tomcat 9 上对运行中的网站做了 67 项检查（公开页面、注册、购物、支付、后台订单处理、评价、上传、安全规则），全部通过。
+- **已验证：** 代码可编译；235 个单元测试（无需数据库）通过；5 个数据库测试在 1.0.0 时于真实 MySQL 8 上通过（`mvn test -Pdb`，此后未重跑）；`tools/clickthrough.ps1` 对运行中的网站（Tomcat 9、真实 MySQL 8）做了 270 项检查（公开页面、注册、购物、优惠券和积分、支付、后台订单处理、评价、消息、定制订单、员工角色、上传、安全头、无障碍），全部通过。
 - **未验证：** 真实的 SMTP 服务器（邮件默认关闭）、带 JavaScript 的浏览器（脚本发送的是 HTTP 请求，不是浏览器）、高负载和大量用户同时使用。
 - **已知限制：** 支付仅为演示；配置 SMTP 之前邮件不会发送；后台页面只有英文；没有“忘记密码”。
 

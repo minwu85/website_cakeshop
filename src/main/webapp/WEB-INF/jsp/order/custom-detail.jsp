@@ -38,8 +38,8 @@
     <c:if test="${not empty req.shopNote}"><p class="mb-3"><strong><spring:message code="custom.shopNote"/>:</strong> <c:out value="${req.shopNote}"/></p></c:if>
     <form method="post" action="${pageContext.request.contextPath}/order/custom/${req.requestId}/accept">
       <input type="hidden" name="_csrf" value="${csrfToken}">
-      <div class="mb-3">
-        <label class="form-label d-block"><spring:message code="confirm.how"/></label>
+      <div class="mb-3" role="radiogroup" aria-labelledby="how-label">
+        <div class="form-label d-block" id="how-label"><spring:message code="confirm.how"/></div>
         <div class="form-check form-check-inline">
           <input class="form-check-input" type="radio" name="method" id="m1" value="PICKUP" checked>
           <label class="form-check-label" for="m1"><spring:message code="confirm.pickup"/></label></div>

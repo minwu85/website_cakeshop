@@ -7,14 +7,14 @@
 <form class="card card-soft p-4 mb-4" method="post" action="${pageContext.request.contextPath}/admin/admins/${target.adminId}">
   <input type="hidden" name="_csrf" value="${csrfToken}">
   <div class="row g-3">
-    <div class="col-md-6"><label class="form-label">Real name</label>
-      <input class="form-control" name="realName" value="<c:out value='${target.realName}'/>" maxlength="100"></div>
-    <div class="col-md-6"><label class="form-label">Email</label>
-      <input class="form-control" type="email" name="email" value="<c:out value='${target.email}'/>" maxlength="100"></div>
-    <div class="col-md-6"><label class="form-label">Telephone</label>
-      <input class="form-control" name="telephone" value="<c:out value='${target.telephone}'/>" maxlength="20"></div>
-    <div class="col-md-6"><label class="form-label">Role</label>
-      <select class="form-select" name="role" ${target.adminId == sessionScope.loginAdmin.adminId ? 'disabled' : ''}>
+    <div class="col-md-6"><label class="form-label" for="f-realName">Real name</label>
+      <input id="f-realName" class="form-control" name="realName" value="<c:out value='${target.realName}'/>" maxlength="100"></div>
+    <div class="col-md-6"><label class="form-label" for="f-email">Email</label>
+      <input id="f-email" class="form-control" type="email" name="email" value="<c:out value='${target.email}'/>" maxlength="100"></div>
+    <div class="col-md-6"><label class="form-label" for="f-telephone">Telephone</label>
+      <input id="f-telephone" class="form-control" name="telephone" value="<c:out value='${target.telephone}'/>" maxlength="20"></div>
+    <div class="col-md-6"><label class="form-label" for="f-role">Role</label>
+      <select id="f-role" class="form-select" name="role" ${target.adminId == sessionScope.loginAdmin.adminId ? 'disabled' : ''}>
         <option value="STAFF" ${target.role == 'STAFF' ? 'selected' : ''}>Staff (orders only)</option>
         <option value="MANAGER" ${target.role == 'MANAGER' || target.role == 'NORMAL' ? 'selected' : ''}>Manager (shop, no staff accounts)</option>
         <option value="SUPER" ${target.role == 'SUPER' ? 'selected' : ''}>Super admin (everything)</option>
@@ -23,8 +23,8 @@
         <input type="hidden" name="role" value="${target.role}">
         <div class="form-text">You cannot change your own role.</div>
       </c:if></div>
-    <div class="col-12"><label class="form-label">Remark</label>
-      <input class="form-control" name="remark" value="<c:out value='${target.remark}'/>" maxlength="255"></div>
+    <div class="col-12"><label class="form-label" for="f-remark">Remark</label>
+      <input id="f-remark" class="form-control" name="remark" value="<c:out value='${target.remark}'/>" maxlength="255"></div>
   </div>
   <div class="mt-4"><button class="btn btn-berry" type="submit">Save</button></div>
 </form>

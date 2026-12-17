@@ -9,20 +9,20 @@
   <p><spring:message code="account.signedInAs"/> <strong><c:out value="${sessionScope.loginUser.userName}"/></strong></p>
   <form method="post" action="${pageContext.request.contextPath}/account/profile">
     <input type="hidden" name="_csrf" value="${csrfToken}">
-    <div class="mb-3"><label class="form-label"><spring:message code="account.sex"/></label>
-      <select class="form-select" name="sex">
+    <div class="mb-3"><label class="form-label" for="f-sex"><spring:message code="account.sex"/></label>
+      <select id="f-sex" class="form-select" name="sex">
         <option value=""><spring:message code="sex.none"/></option>
         <option value="F" ${sessionScope.loginUser.sex == 'F' ? 'selected' : ''}><spring:message code="sex.F"/></option>
         <option value="M" ${sessionScope.loginUser.sex == 'M' ? 'selected' : ''}><spring:message code="sex.M"/></option>
         <option value="O" ${sessionScope.loginUser.sex == 'O' ? 'selected' : ''}><spring:message code="sex.O"/></option>
       </select></div>
-    <div class="mb-3"><label class="form-label"><spring:message code="account.birthday"/></label>
-      <input class="form-control" type="date" name="birthday" min="1900-01-01"
+    <div class="mb-3"><label class="form-label" for="f-birthday"><spring:message code="account.birthday"/></label>
+      <input id="f-birthday" class="form-control" type="date" name="birthday" min="1900-01-01"
              value="<fmt:formatDate value='${sessionScope.loginUser.birthday}' pattern='yyyy-MM-dd'/>"></div>
-    <div class="mb-3"><label class="form-label"><spring:message code="auth.phone"/></label>
-      <input class="form-control" name="telephone" maxlength="20" value="<c:out value='${sessionScope.loginUser.telephone}'/>"></div>
-    <div class="mb-3"><label class="form-label"><spring:message code="auth.email"/></label>
-      <input class="form-control" type="email" name="email" maxlength="100" value="<c:out value='${sessionScope.loginUser.email}'/>"></div>
+    <div class="mb-3"><label class="form-label" for="f-telephone"><spring:message code="auth.phone"/></label>
+      <input id="f-telephone" class="form-control" name="telephone" maxlength="20" value="<c:out value='${sessionScope.loginUser.telephone}'/>"></div>
+    <div class="mb-3"><label class="form-label" for="f-email"><spring:message code="auth.email"/></label>
+      <input id="f-email" class="form-control" type="email" name="email" maxlength="100" value="<c:out value='${sessionScope.loginUser.email}'/>"></div>
     <button class="btn btn-berry w-100" type="submit"><spring:message code="account.save"/></button>
   </form>
 </div>
